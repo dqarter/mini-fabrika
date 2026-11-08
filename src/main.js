@@ -34,6 +34,9 @@ function addProduct(x, y, z) {
 DEMO_PRODUCTS.belt.forEach((x) => addProduct(x, CONVEYOR.productY, CONVEYOR.lineZ));
 DEMO_PRODUCTS.rack.forEach(([x, z, y]) => addProduct(x, y + STORAGE.productOffsetY, z));
 
+// Geliştirme sırasında konsoldan kamera/sahne erişimi
+if (import.meta.env.DEV) window.__sim = { scene, camera, controls };
+
 (function loop() {
   requestAnimationFrame(loop);
   controls.update();

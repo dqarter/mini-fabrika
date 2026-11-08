@@ -156,6 +156,6 @@ export const PRODUCT = { size: [3, 2.4, 3] };
 
 // Aşama 1: statik örnek ürünler (sonraki aşamalarda akıştan gelecek)
 export const DEMO_PRODUCTS = {
-  belt: [-12, -4],
+  belt: [-20, -4],   // pres kafası (x -14..-10) ile çakışmasın
   rack: [[-26, 11, 1.4], [-15, 11, 1.4], [-4, 15, 1.4]],
 };

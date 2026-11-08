@@ -11,7 +11,7 @@ export function createServerRoom(scene) {
   const f = SERVER.fan;
   const fan = new THREE.Mesh(
     new THREE.CylinderGeometry(f.radius, f.radius, f.thickness, 24), mat(f.color));
-  fan.rotation.x = Math.PI / 2;
+  // Silindir ekseni Y: kapağın üstünde yatay disk olarak durur
   fan.position.set(f.x, f.y, f.z);
   scene.add(fan);
   return { fan };
