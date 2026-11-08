@@ -25,6 +25,14 @@ Kullanıcıyla Türkçe konuşun. Kod, değişken ve dosya adları İngilizce, y
 - Kollar aynı anda tampon bölgesine girmemeli. Bu kural testle korunur.
 - Gereksiz bağımlılık eklemeyin. Yeni paket gerekiyorsa nedenini belirtin.
 
+## Kullanıcı kararları (2026-11-09, spesifikasyonda yok)
+
+- Modeller detaylı, gerçekçi maket görünümünde olacak (renkli küp değil). Kodla üretilen geometri, PBR malzeme, doku. Hazır model dosyası şimdilik yok.
+- Simülasyon gerçek olacak: fizik motoru (`@dimforge/rapier3d-compat`), gerçek ters kinematik (servo açı ve hız limitleri), gerçek zamanlı ve ölçekli süreler (cm/s, derece/s, simülasyon hızı ayarlanabilir), gerçekçi sensör ve donanım (eşik, gürültü, MQTT gecikmesi, arıza).
+- Fizik motoru ve three yalnızca sahne katmanında kullanılır. Çekirdek (`src/core`) ikisini de import etmez.
+- Sıra: önce Aşama 1 sahnesi detaylandırılır, sonra hareket aşamaları gelir.
+- Kullanıcı tasarım kararlarını Claude'a bırakmıştır ("üretkenlik sende fikir bende"). Spesifikasyon tutarsızlığı düzeltilirse değişiklik spesifikasyona da yazılır ve raporlanır.
+
 ## Komutlar
 
 ```bash

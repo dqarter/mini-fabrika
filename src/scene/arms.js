@@ -1,35 +1,89 @@
 import * as THREE from 'three';
-import { ARM_COMMON as C, BUFFER, COLORS } from '../config.js';
-import { box, cyl, mat } from './util.js';
+import { ARM as A, EPS } from '../config.js';
+import { cylinder, rbox, screw, wire } from './parts.js';
 
-// Kol: taban + üç segment (şimdilik sabit poz, Aşama 5'te hareketlenecek)
-export function createArm(scene, { base, points }) {
-  const [bx, bz] = base;
-  cyl(scene, {
-    x: bx, z: bz, radius: C.baseRadius, height: C.baseHeight, y0: 0, color: C.baseColor,
-  });
-  let prev = new THREE.Vector3(bx, C.baseHeight, bz);
-  points.forEach((p) => {
-    const cur = new THREE.Vector3(...p);
-    const dir = new THREE.Vector3().subVectors(cur, prev);
-    const len = dir.length();
-    const seg = new THREE.Mesh(
-      new THREE.CylinderGeometry(C.segmentRadius, C.segmentRadius, len, C.radialSegments),
-      mat(COLORS.armSegment));
-    seg.position.copy(prev).add(cur).multiplyScalar(0.5);
-    seg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
-    seg.castShadow = true;
-    scene.add(seg);
-    const joint = new THREE.Mesh(
-      new THREE.SphereGeometry(C.jointRadius, C.radialSegments, C.radialSegments),
-      mat(COLORS.armJoint));
-    joint.position.copy(cur);
-    scene.add(joint);
-    prev = cur;
-  });
-}
+// Eklemli robot kol. Yerel eksen: ileri = +X, omuz/dirsek/bilek ekseni = Z, yaw = Y.
+// Açılar radyan. IK (Aşama 5) bu rigin setAngles/tcp arayüzünü kullanacak.
+//   yaw: tabla dönüşü, shoulder: yatayla açı (yukarı +), elbow/wrist: bir önceki bağlantıya göre
+export function createArm(scene, M, spec) {
+  const root = new THREE.Group();
+  root.position.set(spec.base[0], 0, spec.base[1]);
+  scene.add(root);
 
-export function createBuffer(scene) {
-  box(scene, BUFFER.plateLower);
-  box(scene, BUFFER.plateUpper);
+  // Sabit taban (spec: silindir r=2.2, y 0..3)
+  cylinder(root, 'y', A.base.radius, A.base.height, M.armBase, [0, A.base.height / 2, 0], 32);
+  cylinder(root, 'y', A.base.ringRadius, A.base.ringHeight, M.steel, [0, A.base.height - A.base.ringHeight / 2 + 0.02, 0], 32);
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    screw(root, M, [Math.cos(a) * 1.5, A.base.height + 0.02, Math.sin(a) * 1.5], 'y', 0.2);
+  }
+  wire(root, [[A.base.radius, 0.6, 0], [A.base.radius + 1.2, 0.2, 0.4], [A.base.radius + 3, 0.15, 1.2]], 0.12, M.wireBlack, { segments: 12 });
+
+  const yawG = new THREE.Group();
+  yawG.position.y = A.base.height;
+  root.add(yawG);
+  cylinder(yawG, 'y', A.turntable.radius, A.turntable.height, M.aluminum, [0, A.turntable.height / 2, 0], 28);
+
+  // Omuz dikmeleri
+  const half = A.plate.gap / 2;
+  const t = A.plate.thickness;
+  const sh = new THREE.Group();
+  sh.position.y = A.turntable.height + A.shoulderY;
+  yawG.add(sh);
+  [-1, 1].forEach((s) =>
+    rbox(yawG, [1.8, A.shoulderY + 1.2, t], M.armPlate, [0, A.turntable.height + (A.shoulderY + 1.2) / 2 - 0.6 + 0.6, s * (half + t / 2)], 0.35));
+
+  // Bir bağlantı: iki levha + servo + göbek. depth = levhaların iç içe geçme derecesi
+  const link = (parent, length, depth, jointServo = true) => {
+    const zOff = half + t / 2 + depth * (t + 0.05);
+    [-1, 1].forEach((s) => rbox(parent, [length + A.plate.height, A.plate.height, t], M.armPlate,
+      [length / 2, 0, s * zOff], A.plate.height / 2 - 0.02));
+    // Eklem: servo gövdesi (iki levha arasında), göbek, vida başları, boynuz
+    if (jointServo) {
+      rbox(parent, [2.3, 1.2, 2.2], M.servoBlue, [-0.6, 0, 0], 0.1);
+      cylinder(parent, 'z', 0.55, half * 2 + 2 * (depth + 1) * (t + 0.05) + 0.4, M.steel, [0, 0, 0], 14);
+      cylinder(parent, 'z', A.jointRadius * 0.7, 0.1, M.plasticWhite, [0, 0, zOff + t / 2 + 0.1], 18);
+      cylinder(parent, 'z', 0.25, 0.14, M.darkSteel, [0, 0, zOff + t / 2 + 0.2], 8);
+    }
+  };
+
+  link(sh, 0.01, 0, true);                        // omuz göbeği
+  const upper = new THREE.Group(); sh.add(upper);
+  link(upper, A.upperLength, 0, false);
+
+  const elbow = new THREE.Group(); elbow.position.x = A.upperLength; upper.add(elbow);
+  link(elbow, A.foreLength, 1, true);
+
+  const wrist = new THREE.Group(); wrist.position.x = A.foreLength; elbow.add(wrist);
+  link(wrist, 1.2, 2, true);
+  // Tutucu gövdesi ve iki parmak
+  const gripperBodyLen = A.gripperLength - A.fingers.length;
+  const grip = new THREE.Group(); grip.position.x = 0.9; wrist.add(grip);
+  rbox(grip, [gripperBodyLen, 1.3, 2.6], M.servoBlue, [gripperBodyLen / 2, 0, 0], 0.12);
+  const fingers = [-1, 1].map((s) => {
+    const f = new THREE.Group();
+    f.position.set(gripperBodyLen, 0, s * A.fingers.openMax);
+    rbox(f, [A.fingers.length, A.fingers.width, A.fingers.thickness], M.aluminum, [A.fingers.length / 2, 0, 0], 0.06);
+    rbox(f, [A.fingers.length * 0.55, A.fingers.width * 0.8, 0.12], M.gripperPad, [A.fingers.length * 0.72, 0, -s * (A.fingers.thickness / 2 + 0.05)], 0.03);
+    grip.add(f);
+    return f;
+  });
+  const tcp = new THREE.Object3D();
+  tcp.position.set(A.gripperLength, 0, 0);
+  grip.add(tcp);
+
+  root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+
+  const state = { yaw: 0, shoulder: 0, elbow: 0, wrist: 0, grip: 1 };
+  function setAngles(a = {}) {
+    Object.assign(state, a);
+    yawG.rotation.y = state.yaw;
+    sh.rotation.z = state.shoulder;
+    elbow.rotation.z = state.elbow;
+    wrist.rotation.z = state.wrist;
+    fingers.forEach((f, i) => { f.position.z = (i === 0 ? -1 : 1) * A.fingers.openMax * state.grip + (i === 0 ? -1 : 1) * A.fingers.thickness / 2; });
+  }
+  setAngles(spec.home);
+
+  return { root, yawG, tcp, state, setAngles, id: spec.id };
 }

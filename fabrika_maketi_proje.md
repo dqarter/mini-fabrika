@@ -118,9 +118,9 @@ Taban: x[-35, 35], z[-20, 20], kalınlık 1 cm (y: -1 ile 0).
 | Bant bölgesi zemini | -25, 15 | -20, -14 | 0, 0.3 | mavi zemin |
 | Bant yüzeyi | -25, 15 | -19, -15 | 2, 3 | koyu gri, 40 x 4 cm yüzey |
 | Bant yan kenarları | -25, 15 | -20, -19 ve -15, -14 | 0, 2 | gri |
-| Makaralar | x=-25 ve x=15 | z=-17 | 0, 4.2 | yarıçap 1.2 |
-| Pres gövdesi | -15, -9 | -20, -14 | 6, 9 | gri |
-| Pres kafası | -14, -10 | -19, -15 | 3, 6 | koyu, aşağı yukarı hareket |
+| Makaralar | x=-23.8 ve x=13.8 | z=-17 | merkez y=1.8 | yarıçap 1.2, yatay eksen (z yönünde); bant zarfı x -25..15 aynı kalır. Eski değer: dikey silindir y 0-4.2 (gerçekçi olmadığı için değişti) |
+| Pres gövdesi | -15, -9 | -20, -14 | 9, 12 | gri, iki bacak (x -15..-14 ve -10..-9, y 0-9) üstünde köprü. Eski değer y 6-9: kafa ürünle çakışıyordu |
+| Pres kafası | -14, -10 | -19, -15 | dinlenme 6.5-8.5, basma alt yüzü 5.4 | koyu, aşağı yukarı hareket (alt yüz 6.5 ile 5.4 arası). Eski değer y 3-6: ürünle çakışıyordu |
 | IR sensör direği | -2, -1 | -20, -14 | 3, 7 | üstte kırmızı led (r=0.6) |
 | Webcam | 4, 6 | -24, -22 | 7, 9 | direk: x 4.5-5.5, z -22.5 ile -18, y 2.5-7 |
 | OK kapısı | 15, 16.5 | -19, -17 | 3, 6 | yeşil, açılıp kapanır |
@@ -150,12 +150,12 @@ Taban: x[-35, 35], z[-20, 20], kalınlık 1 cm (y: -1 ile 0).
 | Mini PC / Pi (kutu içinde) | 24, 30 | 12, 18 | 1, 4 | koyu |
 | Server kapı reed | 22.2, 22.6 | 12, 16 | 1.5, 4 | koyu |
 
-**Ürün (örnek küp):** 3 x 2.4 x 3 cm, turuncu renk. Bant üstünde y=3.6, z=-17 çizgisinde ilerler. Rafta y = raf kat yüksekliği + 2.
+**Ürün (örnek küp):** 3 x 2.4 x 3 cm, turuncu renk. Bant üstünde merkez y=4.2 (alt yüz bant yüzeyi y=3'e oturur), z=-17 çizgisinde ilerler. Rafta merkez y = raf tablası üst yüzü + 1.2 (tablalar: 1.5, 5, 8.5). Eski değerler 3.6 ve "kat + 2" idi: ürün bantın içine batıyor, rafta havada duruyordu.
 
 **Simülasyonda hareket etmesi gereken öğeler:**
 - Ürün: besleme → bant → kamera → kapı → Kol A → tampon → Kol B → raf
 - Bant yüzeyi: hareket yönü +x
-- Pres kafası: dikeyde aşağı yukarı (y 3 ile 6)
+- Pres kafası: dikeyde aşağı yukarı (alt yüz y 6.5 ile 5.4 arası)
 - Kapılar: z ekseninde açılıp kapanma (OK kapısı z -19..-17, Hatalı kapısı z -15.5..-13.5)
 - Kol A ve Kol B: 3 eklem açısı (taban dönüşü, omuz, dirsek) + tutucu
 - Fan: sürekli dönme

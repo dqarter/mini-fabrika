@@ -1,161 +1,260 @@
-// Tüm ölçüler, renkler ve yerleşimler burada tanımlanır (1 birim = 1 cm).
+// Tüm ölçüler, renkler, malzemeler ve yerleşimler burada tanımlanır (1 birim = 1 cm).
 // Kaynak: fabrika_maketi_proje.md Bölüm 6. Kod içinde sihirli sayı kullanılmaz.
 
-// Kutu: x aralığı, z aralığı, y aralığı
-const b = (x, z, y, color) => ({ x, z, y, color });
+export const EPS = 0.02; // z-fighting önleyici küçük kaydırma
 
-export const COLORS = {
+// ---------------------------------------------------------------- Görüntü
+export const RENDER = {
   background: 0x1b1f27,
-  base: 0xc9b99a,
-  blueZone: 0x4f8fd6,
-  greenZone: 0x7bb24a,
-  purpleZone: 0x9b7ad8,
-  redZone: 0xd65a5a,
-  yellowZone: 0xe0b040,
-  grey: 0x888888,
-  darkGrey: 0x555555,
-  product: 0xf0a500,
-  productBad: 0x8b1a1a,
-  armSegment: 0xd9d9d9,
-  armJoint: 0x444444,
-  grid: 0x445066,
-  gridMinor: 0x2e3644,
-};
-
-export const WORLD = {
-  x: [-35, 35],
-  z: [-20, 20],
-  baseY: [-1, 0],
-  zoneY: [0, 0.3],
-  gridSize: 90,
-  gridDivisions: 18,
-  gridY: -1.05,
+  exposure: 1.05,
+  envIntensity: 0.55,
+  pixelRatioMax: 2,
+  shadowMapSize: 2048,
+  shadowBias: -0.0004,
+  shadowNormalBias: 0.03,
+  shadowExtent: 80,
+  sunColor: 0xfff4e5,
+  sunIntensity: 2.4,
+  sunPosition: [40, 90, 50],
+  hemiSky: 0xffffff,
+  hemiGround: 0x444466,
+  hemiIntensity: 0.3,
+  grid: { size: 90, divisions: 18, y: -1.05, color: 0x445066, minor: 0x2e3644 },
 };
 
 export const CAMERA = {
-  fov: 40,
-  near: 1,
-  far: 1000,
+  fov: 40, near: 1, far: 1000,
   position: [70, 70, 85],
   target: [0, 4, 0],
 };
 
-export const LIGHTS = {
-  hemiSky: 0xffffff,
-  hemiGround: 0x444466,
-  hemiIntensity: 0.9,
-  sunIntensity: 0.8,
-  sunPosition: [40, 90, 50],
-  shadowMap: 2048,
-  shadowExtent: 80,
+// ---------------------------------------------------------------- Malzemeler
+// color, roughness, metalness; opacity verilirse saydam
+export const MATERIALS = {
+  wood:         { color: 0xc9a979, roughness: 0.8, metalness: 0 },
+  aluminum:     { color: 0xc4c8cd, roughness: 0.35, metalness: 0.9 },
+  steel:        { color: 0x8d949b, roughness: 0.3, metalness: 1 },
+  darkSteel:    { color: 0x3a3e44, roughness: 0.4, metalness: 0.85 },
+  brass:        { color: 0xc9a23a, roughness: 0.3, metalness: 1 },
+  rubber:       { color: 0x1b1b1d, roughness: 0.95, metalness: 0 },
+  plasticBlack: { color: 0x151517, roughness: 0.45, metalness: 0.05 },
+  plasticGrey:  { color: 0x6c727c, roughness: 0.55, metalness: 0.05 },
+  plasticWhite: { color: 0xe9eaec, roughness: 0.45, metalness: 0 },
+  magazineGrey: { color: 0x7b828d, roughness: 0.5, metalness: 0.1 },
+  pressGrey:    { color: 0x8a8f98, roughness: 0.4, metalness: 0.5 },
+  pcbGreen:     { color: 0x0c6b3b, roughness: 0.45, metalness: 0.1 },
+  pcbBlue:      { color: 0x1c52a8, roughness: 0.45, metalness: 0.1 },
+  pcbBlack:     { color: 0x17171a, roughness: 0.5, metalness: 0.1 },
+  servoBlue:    { color: 0x2272d8, roughness: 0.5, metalness: 0.05 },
+  relayBlue:    { color: 0x1f6fd0, roughness: 0.4, metalness: 0.05 },
+  acrylic:      { color: 0xdfe9f0, roughness: 0.1, metalness: 0, opacity: 0.35 },
+  acrylicFrost: { color: 0xeef2f5, roughness: 0.55, metalness: 0, opacity: 0.9 },
+  glass:        { color: 0x0d1013, roughness: 0.05, metalness: 0.6 },
+  wireRed:      { color: 0xc62828, roughness: 0.6, metalness: 0 },
+  wireBlack:    { color: 0x111111, roughness: 0.6, metalness: 0 },
+  wireYellow:   { color: 0xe6b800, roughness: 0.6, metalness: 0 },
+  wireBlue:     { color: 0x1e5fc4, roughness: 0.6, metalness: 0 },
+  wireBrown:    { color: 0x6b3f1d, roughness: 0.6, metalness: 0 },
+  wireOrange:   { color: 0xee7a1a, roughness: 0.6, metalness: 0 },
+  product:      { color: 0xf0a500, roughness: 0.42, metalness: 0.02 },
+  productBad:   { color: 0x8b1a1a, roughness: 0.5, metalness: 0.02 },
+  productDark:  { color: 0x2a1c05, roughness: 0.6, metalness: 0 },
+  binGreen:     { color: 0x2e7d32, roughness: 0.55, metalness: 0.05 },
+  binRed:       { color: 0xc62828, roughness: 0.55, metalness: 0.05 },
+  energyRed:    { color: 0xa33a3a, roughness: 0.5, metalness: 0.1 },
+  energyDark:   { color: 0x7a2727, roughness: 0.5, metalness: 0.1 },
+  serverPurple: { color: 0x7f5fc0, roughness: 0.5, metalness: 0.1 },
+  serverDark:   { color: 0x5b3fa0, roughness: 0.5, metalness: 0.1 },
+  rackWood:     { color: 0xb08050, roughness: 0.75, metalness: 0 },
+  rackDark:     { color: 0x5a3e2b, roughness: 0.8, metalness: 0 },
+  armBase:      { color: 0x4a4f57, roughness: 0.45, metalness: 0.6 },
+  armPlate:     { color: 0xe4e6e9, roughness: 0.4, metalness: 0.15 },
+  gripperPad:   { color: 0x222426, roughness: 0.9, metalness: 0 },
+  mqCan:        { color: 0x9aa0a6, roughness: 0.35, metalness: 0.95 },
+  ledOffRed:    { color: 0x5a1010, roughness: 0.3, metalness: 0 },
+  ledOffYellow: { color: 0x6b4a00, roughness: 0.3, metalness: 0 },
+  ledOffGreen:  { color: 0x0f3d17, roughness: 0.3, metalness: 0 },
 };
 
+// ---------------------------------------------------------------- Taban ve bölgeler
+export const WORLD = {
+  x: [-35, 35], z: [-20, 20], y: [-1, 0],
+  cornerRadius: 0.3,
+  screwInset: 1.2, screwRadius: 0.35, screwHeight: 0.15,
+  zoneY: 0.3,
+  zoneBorder: 0.35,        // bölge zemini çerçeve kalınlığı
+  pxPerCm: 16,             // zemin dokusu çözünürlüğü
+};
+
+// id, etiket, x, z, zemin rengi, yazı rengi
 export const ZONES = [
-  b([-35, -25], [-20, -10], WORLD.zoneY, COLORS.blueZone),   // besleme
-  b([-25, 15], [-20, -14], WORLD.zoneY, COLORS.blueZone),    // bant
-  b([22, 35], [-20, -4], WORLD.zoneY, COLORS.redZone),       // enerji + yangın
-  b([-35, 10], [0, 20], WORLD.zoneY, COLORS.greenZone),      // depolama
-  b([22, 35], [0, 20], WORLD.zoneY, COLORS.purpleZone),      // kontrol + server
-  b([12, 22], [-2, 4], WORLD.zoneY, COLORS.yellowZone),      // tampon
+  { id: 'besleme',  label: 'BESLEME',            x: [-35, -25], z: [-20, -10], color: '#2d6fb8', ink: '#e8f1fb' },
+  { id: 'bant',     label: 'ÜRETİM HATTI',       x: [-25, 15],  z: [-20, -14], color: '#2d6fb8', ink: '#e8f1fb' },
+  { id: 'enerji',   label: 'ENERJİ + YANGIN',    x: [22, 35],   z: [-20, -4],  color: '#a83232', ink: '#fbeaea' },
+  { id: 'depo',     label: 'DEPOLAMA',           x: [-35, 10],  z: [0, 20],    color: '#5f9a35', ink: '#eef7e6' },
+  { id: 'server',   label: 'KONTROL + SERVER',   x: [22, 35],   z: [0, 20],    color: '#7a58c0', ink: '#f1ebfb' },
+  { id: 'tampon',   label: 'TAMPON',             x: [12, 22],   z: [-2, 4],    color: '#d2a02c', ink: '#2a1f05' },
 ];
 
-export const FEED = {
-  magazine: b([-34, -26], [-19, -11], [0, 9], 0x6b7280),
-  pusher: b([-26, -23], [-15, -13], [4, 5], 0x333333),
+// ---------------------------------------------------------------- Ürün
+export const PRODUCT = {
+  size: [3, 2.4, 3],
+  cornerRadius: 0.25,
+  recessRadius: 0.8, recessDepth: 0.15,   // üstteki girinti
+  labelSize: [1.8, 1.0],                  // yan etiket
 };
 
+// ---------------------------------------------------------------- Konveyör
+const BELT_TOP = 3;
 export const CONVEYOR = {
-  belt: b([-25, 15], [-19, -15], [2, 3], 0x2b2b2b),
-  sideA: b([-25, 15], [-20, -19], [0, 2], 0x888888),
-  sideB: b([-25, 15], [-15, -14], [0, 2], 0x888888),
-  rollerXs: [-25, 15],
-  rollerZ: -17,
-  rollerRadius: 1.2,
-  rollerHeight: 4.2,
-  rollerColor: 0x555555,
-  lineZ: -17,          // ürünün ilerlediği çizgi
-  productY: 3.6,       // bant üstünde ürün merkez yüksekliği
+  x: [-25, 15],
+  beltZ: [-19, -15],
+  beltTopY: BELT_TOP,
+  beltThickness: 0.2,
+  lineZ: -17,                                   // ürünün ilerlediği çizgi
+  productY: BELT_TOP + PRODUCT.size[1] / 2,     // 4.2: ürün bant üstüne oturur
+  roller: { xs: [-23.8, 13.8], y: 1.8, outerRadius: 1.2, bodyRadius: 1.0,
+            shaftRadius: 0.3, shaftZ: [-20.4, -13.6], boltRadius: 0.5, segments: 28 },
+  rails: { zA: [-20, -19], zB: [-15, -14], y: [0, 2], slotYs: [0.6, 1.4], slotHeight: 0.4, slotDepth: 0.06 },
+  cleatSpacing: 2,                              // bant çıtası aralığı (cm)
+  texturePxPerCm: 24,
+  returnY: 0.7,                                 // alt dönüş bandı yüksekliği
+  motor: {
+    axisX: 13.8, axisY: 1.8,
+    gearbox: { z: [-14, -11.8], radius: 1.25 },
+    can: { z: [-11.8, -8.2], radius: 1.25 },
+    cap: { z: [-8.2, -7.6], radius: 1.1 },
+    bracket: { x: [12.2, 15.4], z: [-13.4, -9], y: [0.3, 0.6] },
+    terminalR: 0.18,
+  },
+  endPlate: { thickness: 0.3, height: 3.2 },    // rulman yatağı plakası
+};
+
+export const FEED = {
+  magazine: { x: [-34, -26], z: [-19, -11], y: [0, 9], wall: 0.4, floorY: 2.6,
+              column: { x: -30, z: -17 }, stackCount: 2, stackGap: 0.1 },
+  pusher: { x: [-26, -23], z: [-15, -13], y: [4, 5],
+            lever: { length: 3.2, width: 0.6, height: 0.5, paddle: [0.5, 1.6, 1.0] } },
+  ramp: { x: [-26, -25], z: [-19, -15], y: [2.6, 3] },
 };
 
 export const PRESS = {
-  body: b([-15, -9], [-20, -14], [6, 9], 0x8e8e8e),
-  head: b([-14, -10], [-19, -15], [3, 6], 0x444444),
-  headYRange: [3, 6],
+  body: { x: [-15, -9], z: [-20, -14], y: [9, 12], radius: 0.4 },
+  legs: { xs: [[-15, -14], [-10, -9]], zs: [[-20, -19], [-15, -14]], top: 9 },
+  head: { x: [-14, -10], z: [-19, -15], restBottom: 6.5, pressBottom: 5.4, height: 2, padHeight: 0.4 },
+  rod: { radius: 0.4, extraUp: 1.0 },
+  servo: { y: 12, scale: 1.6 },
 };
 
 export const IR = {
-  pole: b([-2, -1], [-20, -14], [3, 7], 0x3a3a3a),
-  led: { x: -1.5, z: -17, radius: 0.6, height: 0.4, y0: 7, color: 0xd32f2f },
+  // Işık kapısı: iki direk + üst köprü; ışın z yönünde, ürün geçerken kesilir.
+  x: [-2, -1],
+  posts: [[-20, -19], [-15, -14]],
+  postTop: 7,
+  bridge: { z: [-20, -14], y: [6, 7] },
+  beamY: 4.2,                                   // ışın yüksekliği (ürün orta hizası)
+  module: { size: [0.9, 2.0, 0.9], z: 0.6 },    // ışın modülü (verici/alıcı)
+  led: { x: -1.5, z: -17, radius: 0.6, height: 0.4, y0: 7 },
 };
 
 export const WEBCAM = {
-  head: b([4, 6], [-24, -22], [7, 9], 0x222222),
-  pole: b([4.5, 5.5], [-22.5, -18], [2.5, 7], 0x333333),
+  base: { x: 5, z: -19.5, y: 2 },               // kelepçe konumu (ray üstü)
+  headPos: [5, 8, -23],
+  headSize: [2, 2, 1.6],
+  poleRadius: 0.4,
+  poleTop: [5, 7.5, -22.5],
+  lookAt: [5, 3.6, -17],
+  lensRadius: 0.55,
 };
 
 export const GATES = {
-  ok: b([15, 16.5], [-19, -17], [3, 6], 0x2e7d32),
-  bad: b([15, 16.5], [-15.5, -13.5], [3, 6], 0xc62828),
-  okBox: b([17, 22], [-20, -16], [0, 3], 0x2e7d32),
-  badBox: b([17, 22], [-14, -10], [0, 3], 0xc62828),
+  hingeX: 15.75,
+  panel: { thickness: 0.3, length: 2, height: 3, y0: 3 },
+  ok:  { x: [15, 16.5], z: [-19, -17],     pivotZ: -19,   closedAngle: 0, openAngle: Math.PI / 2 },
+  bad: { x: [15, 16.5], z: [-15.5, -13.5], pivotZ: -13.5, closedAngle: 0, openAngle: -Math.PI / 2 },
+  servoY: 6.4,
+  okBox:  { x: [17, 22], z: [-20, -16], y: [0, 3], wall: 0.3, label: 'OK' },
+  badBox: { x: [17, 22], z: [-14, -10], y: [0, 3], wall: 0.3, label: 'HATALI' },
 };
 
 export const ENERGY_FIRE = {
-  body: b([22, 35], [-20, -4], [0, 5], 0xa33a3a),
-  lid: b([23, 34], [-19, -5], [5, 5.4], 0x7a2727),
-  oled: b([24, 33], [-17, -14], [5.4, 7.5], 0x1f1f1f),
-  relay: b([24, 27], [-12, -9], [5.4, 7.5], 0x2e7d32),
-  ina219: b([29, 33], [-12, -9], [5.4, 7.5], 0x3a3a3a),
-  alarmLed: b([33.5, 34.5], [-7, -6], [5.4, 6.6], 0xffb300),
-  buzzer: { x: 28, z: -6.5, radius: 1.3, height: 1, y0: 5.4, color: 0x111111 },
+  body: { x: [22, 35], z: [-20, -4], y: [0, 5], wall: 0.5, radius: 0.4 },
+  lid: { y: [5, 5.4], inset: 1 },
+  oled: { x: [24, 33], z: [-17, -14], y: [5.4, 7.5], screen: [6.4, 1.6], tilt: 0.35 },
+  relay: { x: [24, 27], z: [-12, -9], y: [5.4, 7.5] },
+  ina219: { x: [29, 33], z: [-12, -9], y: [5.4, 7.5] },
+  alarmLed: { x: [33.5, 34.5], z: [-7, -6], y: [5.4, 6.6] },
+  buzzer: { x: 28, z: -6.5, radius: 1.3, height: 1, y0: 5.4, holeRadius: 0.3 },
+  flame: { x: 31, z: -6.5, y0: 5.4, size: [3.2, 0.16, 1.4] },
+  mq2: { x: 24.8, z: -6.5, y0: 5.4, radius: 1.1, height: 1.6 },
+  sw420: { x: 31.5, z: -18.6, y0: 5.4, size: [3.2, 0.16, 1.4] },
+  screws: { radius: 0.3, inset: 0.8 },
 };
 
 export const BUFFER = {
-  plateLower: b([12, 20], [-2, 4], [0, 0.6], 0xa0a0a0),
-  plateUpper: b([12, 20], [-2, 4], [0.6, 1.2], 0x666666),
+  lower: { x: [12, 20], z: [-2, 4], y: [0, 0.6] },
+  upper: { x: [12, 20], z: [-2, 4], y: [0.6, 1.2], recess: { x: [14.4, 17.6], z: [-0.6, 2.6], depth: 0.15 } },
+  center: [16, 1],
+  sensor: { size: [1.6, 0.3, 1.0], ledRadius: 0.15 },
+  guideSize: [1.2, 0.5, 0.25],
+  spot: { y: 1.2 },
 };
 
-// Kol: taban silindiri + sabit poz eklem noktaları (başlangıç görünümü)
-export const ARM_COMMON = {
-  baseRadius: 2.2,
-  baseHeight: 3,
-  baseColor: 0x555555,
-  segmentRadius: 0.7,
-  jointRadius: 1,
-  radialSegments: 12,
+// ---------------------------------------------------------------- Kollar
+export const ARM = {
+  base: { radius: 2.2, height: 3, ringRadius: 1.9, ringHeight: 0.6 },
+  turntable: { radius: 1.7, height: 0.5 },
+  shoulderY: 2.4,                 // dönen tablanın üstünden omuz ekseni yüksekliği
+  upperLength: 7, foreLength: 7, gripperLength: 4,
+  plate: { height: 1.3, thickness: 0.25, gap: 2.4 },
+  jointRadius: 1.1,
+  fingers: { thickness: 0.35, width: 0.9, length: 2.3, openMax: 2.2 },  // openMax: yarım açıklık (cm)
+  limits: {                                                              // derece
+    yaw: [-180, 180], shoulder: [-10, 170], elbow: [-150, 10], wrist: [-120, 60],
+  },
 };
-export const ARM_A = { base: [18.5, -8], points: [[17, 6, -13], [16, 5, -6], [16, 2.5, -2]] };
-export const ARM_B = { base: [3, 4], points: [[7, 8, 3], [5, 7, 10], [-2, 5, 6]] };
+const DEG = Math.PI / 180;
+export const ARM_A = {
+  id: 'A', base: [18.5, -8],
+  // Başlangıç poz: tampon plakasına bakar
+  home: { yaw: Math.atan2(-(1 - -8), 16 - 18.5), shoulder: 60 * DEG, elbow: -90 * DEG, wrist: -60 * DEG, grip: 1 },
+};
+export const ARM_B = {
+  id: 'B', base: [3, 4],
+  // Başlangıç poz: Raf B'ye bakar
+  home: { yaw: Math.atan2(-(11 - 4), -15 - 3), shoulder: 60 * DEG, elbow: -90 * DEG, wrist: -60 * DEG, grip: 1 },
+};
 
+// ---------------------------------------------------------------- Depolama
 export const STORAGE = {
   racks: [
     { id: 'A', x: [-30, -22], z: [8, 14] },
     { id: 'B', x: [-19, -11], z: [8, 14] },
-    { id: 'C', x: [-8, 0], z: [12, 18] },
+    { id: 'C', x: [-8, 0],    z: [12, 18] },
   ],
   baseHeight: 0.8,
-  baseColor: 0x5a3e2b,
-  shelfLevels: [0, 3.5, 7],   // her katın alt yüksekliği (taban üstüne eklenir)
-  shelfThickness: 0.7,
-  shelfInset: 0.5,
-  shelfColor: 0xb08050,
-  shelfFirstY: 1.4,           // ilk kat ürün tabanı referansı
-  productOffsetY: 2,          // rafta y = kat yüksekliği + 2
+  shelfTops: [1.5, 5, 8.5],      // raf tablası üst yüzü
+  shelfThickness: 0.5,
+  postSize: 0.6,
+  backPanelThickness: 0.2,
+  labelSize: [1.8, 0.7],
+  productOffsetY: PRODUCT.size[1] / 2,   // ürün merkezi = tabla üstü + 1.2
 };
 
 export const SERVER = {
-  box: b([22, 35], [0, 20], [0, 6], 0x7f5fc0),
-  lid: b([23, 34], [1, 19], [6, 6.4], 0x5b3fa0),
-  fan: { x: 28.5, z: 6, y: 6.5, radius: 2.8, thickness: 0.4, color: 0x222222 },
-  door: b([22.2, 22.6], [12, 16], [1.5, 4], 0x222222),
-  pc: b([24, 30], [12, 18], [1, 4], 0x2e2e2e),
+  box: { x: [22, 35], z: [0, 20], y: [0, 6], wall: 0.5 },
+  lid: { y: [6, 6.4], inset: 1 },
+  fan: { x: 28.5, z: 6, y: 6.5, radius: 2.8, frame: 6.2, frameHeight: 1.1, blades: 7, hubRadius: 0.9, bladeThickness: 0.08 },
+  door: { z: [12, 16], y: [1.5, 4], thickness: 0.3, x: 22.2 },
+  reed: { size: [0.5, 1.8, 0.5] },
+  pc: { x: [24, 30], z: [12, 18], y: [1, 4] },
+  dht: { x: 32, z: 4, size: [1.5, 2.5, 1] },
+  screws: { radius: 0.3, inset: 0.8 },
 };
 
-// Ürün: 3 x 2.4 x 3 cm
-export const PRODUCT = { size: [3, 2.4, 3] };
-
-// Aşama 1: statik örnek ürünler (sonraki aşamalarda akıştan gelecek)
+// ---------------------------------------------------------------- Simülasyon örnekleri (Aşama 1)
 export const DEMO_PRODUCTS = {
-  belt: [-20, -4],   // pres kafası (x -14..-10) ile çakışmasın
-  rack: [[-26, 11, 1.4], [-15, 11, 1.4], [-4, 15, 1.4]],
+  belt: [{ x: -20 }, { x: -4 }],
+  rack: [{ cell: 'A1' }, { cell: 'B2' }, { cell: 'C1' }],
+  badBin: [{ x: 19.5, z: -12, rotY: 0.4 }],
 };
