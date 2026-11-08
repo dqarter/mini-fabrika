@@ -1,0 +1,429 @@
+# Fabrika Maketi Projesi: Tam Proje Dosyası
+
+Bu dosya, konuşma boyunca netleşen tüm kararları tek yerde toplar. 3D simülasyon için girdi olarak kullanılabilir. Fiyatlar tahminidir ve satın almadan önce güncel sayfalardan kontrol edilmelidir.
+
+---
+
+## 1. Proje özeti
+
+**Amaç:** Bitirme projesi olarak, bir üretim tesisinin küçük ölçekli maketini yapmak. Tesis; ürün girişi, konveyör bant, işlem istasyonu (pres), yapay zeka ile kalite denetimi, robot kollarla lojistik ve depolama, sunucu üzerinden web arayüzlü yönetim, enerji takibi ve yangın/güvenlik izleme içerir.
+
+**Dersler ile eşleşme:**
+
+| Ders | Projedeki karşılığı |
+|---|---|
+| Yapay zeka uygulamaları | YOLOv8 ile bant üzerindeki ürünlerin denetimi (OK / hatalı) |
+| Web tasarım | Tesis kontrol paneli ve izleme arayüzü |
+| Sunucu | Flask veya Node.js web sunucusu, Mosquitto MQTT broker |
+| Veri tabanı | Ürün kayıtları, sensör geçmişi, enerji ölçümleri, olay logları |
+
+**Ölçüler:** Maket zemini **70 cm (genişlik) x 40 cm (derinlik)**. Konveyör bant **40 cm** uzunluğunda, **6 cm** genişliğinde.
+
+---
+
+## 2. Kapsam ve aşamalar
+
+Çekirdeği önce bitirin, diğer modülleri sonra ekleyin.
+
+1. **Aşama 1 (çekirdek):** Konveyör + IR sensör + YOLOv8 denetimi + web paneli.
+2. **Aşama 2:** Ayırma kapıları (OK / hatalı kutusu) + Kol B (tampondan rafa yerleştirme).
+3. **Aşama 3:** Kol A (bant sonundan tampona), ürün besleme magazini, servo pres.
+4. **Aşama 4:** Enerji ölçümü, yangın / güvenlik sensörleri, server kutusu sensörleri.
+
+Karar notları:
+- Forklift yapılmayacak (fazla karmaşık). İki robot kol yeterli.
+- Lazer kullanılmayacak (maliyet ve güvenlik). İşlem istasyonu olarak servo pres kullanılacak.
+- Gerçek alev kullanılmayacak. Yangın sensörü ısı kaynağı ya da video gösterimi ile test edilecek.
+- 220 V şebeke gerilimi ile doğrudan çalışılmayacak. Her şey düşük gerilimde (5 V, 12 V).
+
+---
+
+## 3. Sistem mimarisi
+
+```
+ [Tarayıcı]
+     |  HTTP (giriş korumalı)
+ [Kontrol + Server: mini PC / Raspberry Pi 5 / PC]
+   Flask (web) + SQLite + Mosquitto (MQTT) + YOLOv8
+     |        ^                         ^
+     | USB    | MQTT (Wi-Fi)            | MQTT (Wi-Fi)
+ [Webcam]     |                         |
+   ┌──────────┼──────────┬──────────┬───┘
+ [ESP32 #1]  [ESP32 #2]  [ESP32 #3]  [ESP32 #4]
+ Besleme +   Kol A +     Server +     Yangın +
+ bant + pres Kol B       Enerji       Güvenlik
+ + kapılar   (PCA9685)   odası        + buzzer
+```
+
+- Sunucu ve bilgisayar ayrı değil: tek bir "Kontrol + Server" kutusu. Mini PC veya Raspberry Pi 5 önerilir. YOLOv8 yavaş çalışırsa PC modelin dışında durabilir.
+- ESP32 kartları klasik ESP32 DevKit (ESP-WROOM-32) olmalı.
+- Kamera: USB webcam (PC'ye bağlı). ESP32-CAM alternatiftir ama görüntü kalitesi ve gecikme daha kötüdür.
+
+---
+
+## 4. Ürün akışı
+
+1. **Ürün girişi:** Sol üstteki magazinden itici servo ürünü bant başına bırakır.
+2. **Bant:** Ürün 40 cm'lik bant üzerinde ilerler. Pres istasyonunda servo pres basar.
+3. **IR sensör:** Ürünün kamera noktasına geldiğini algılar, bant durur.
+4. **Kamera + YOLOv8:** Ürün fotoğrafı çekilir, PC'de analiz edilir. Sonuç OK veya HATALI.
+5. **Ayırma kapıları:**
+   - OK ise: bant ilerler, ürün bant sonuna gelir, OK kapısı ürünü Kol A'nın alma noktasına yönlendirir.
+   - HATALI ise: hatalı kapısı ürünü hatalı kutusuna iter. Elle alınır.
+6. **Kol A (ara lojistik):** Bant sonundaki OK ürünü alır, tampon plakasına bırakır.
+7. **Tampon plakası (devir noktası):** Üzerinde IR sensör vardır. Aynı anda tek ürün.
+8. **Kol B (yerleşim):** Tampon plakasından ürünü alır, boş raf hücresine yerleştirir.
+9. **Veri tabanı:** Her adım (zaman, ürün kimliği, sonuç, raf) kaydedilir.
+
+**Handshake (kollar arası koordinasyon):**
+- Tampon "boş" iken Kol A çalışabilir.
+- Kol A bırakınca tampon "dolu" olur, Kol B devreye girer.
+- Kol B aldıktan sonra tampon "boş" olur.
+- Kollar aynı anda tampon bölgesine girmez.
+
+---
+
+## 5. Yerleşim (wireframe, üstten görünüm)
+
+```
+ ┌───────────┬──────────────────────────────────────┬──────────────────┐
+ │ ÜRÜN      │  KONVEYÖR BANT (40 x 6 cm)           │ ENERJİ + YANGIN  │
+ │ GİRİŞİ    │  Besleme ▶ Pres ▶ IR ▶ Kamera ▶ Kapı │ Röle, INA219     │
+ │ (magazin  │  ─────────────────────────────────►  │ OLED, alev,      │
+ │ + itici)  │                                      │ MQ-2, buzzer     │
+ ├───────────┴──────────────┬──────────────┬────────┴──────────────────┤
+ │                          │ TAMPON       │                          │
+ │  DEPOLAMA                │ plakası      │  KONTROL + SERVER        │
+ │  Raf A  Raf B  Raf C     │ ◉ Kol A      │  (mini PC / Pi, sunucu)  │
+ │       ◉ Kol B            │ (bant→tampon)│  DHT22, fan, kapı reed   │
+ │  (Kol B: tampon→raf)     │              │  Webcam (USB)            │
+ └──────────────────────────┴──────────────┴──────────────────────────┘
+```
+
+Şematiktir, ölçekli değildir. Ölçekli koordinatlar bir sonraki bölümdedir.
+
+---
+
+## 6. Simülasyon için koordinat tablosu
+
+**Koordinat sistemi:** 1 birim = 1 cm. Merkez (0, 0, 0). X: -35 ile 35 (sol-sağ). Z: -20 ile 20 (üst kenar eksi, alt kenar artı). Y: yükseklik (yukarı artı).
+
+Taban: x[-35, 35], z[-20, 20], kalınlık 1 cm (y: -1 ile 0).
+
+| Nesne | x aralığı | z aralığı | y aralığı | Not |
+|---|---|---|---|---|
+| Besleme bölgesi zemini | -35, -25 | -20, -10 | 0, 0.3 | mavi zemin |
+| Besleme magazini | -34, -26 | -19, -11 | 0, 9 | gri kutu |
+| İtici servo | -26, -23 | -15, -13 | 4, 5 | magazin ucunda |
+| Bant bölgesi zemini | -25, 15 | -20, -14 | 0, 0.3 | mavi zemin |
+| Bant yüzeyi | -25, 15 | -19, -15 | 2, 3 | koyu gri, 40 x 4 cm yüzey |
+| Bant yan kenarları | -25, 15 | -20, -19 ve -15, -14 | 0, 2 | gri |
+| Makaralar | x=-25 ve x=15 | z=-17 | 0, 4.2 | yarıçap 1.2 |
+| Pres gövdesi | -15, -9 | -20, -14 | 6, 9 | gri |
+| Pres kafası | -14, -10 | -19, -15 | 3, 6 | koyu, aşağı yukarı hareket |
+| IR sensör direği | -2, -1 | -20, -14 | 3, 7 | üstte kırmızı led (r=0.6) |
+| Webcam | 4, 6 | -24, -22 | 7, 9 | direk: x 4.5-5.5, z -22.5 ile -18, y 2.5-7 |
+| OK kapısı | 15, 16.5 | -19, -17 | 3, 6 | yeşil, açılıp kapanır |
+| Hatalı kapısı | 15, 16.5 | -15.5, -13.5 | 3, 6 | kırmızı |
+| OK kutusu | 17, 22 | -20, -16 | 0, 3 | yeşil |
+| Hatalı kutusu | 17, 22 | -14, -10 | 0, 3 | kırmızı |
+| Enerji + yangın zemini | 22, 35 | -20, -4 | 0, 0.3 | kırmızı zemin |
+| Enerji + yangın gövdesi | 22, 35 | -20, -4 | 0, 5 | koyu kırmızı |
+| OLED kutusu | 24, 33 | -17, -14 | 5.4, 7.5 | siyah |
+| Röle | 24, 27 | -12, -9 | 5.4, 7.5 | yeşil |
+| INA219 | 29, 33 | -12, -9 | 5.4, 7.5 | koyu gri |
+| Alarm LED | 33.5, 34.5 | -7, -6 | 5.4, 6.6 | sarı, yanıp söner |
+| Buzzer | x=28, z=-6.5 | | 5.4, 6.4 | yarıçap 1.3 |
+| Tampon bölgesi zemini | 12, 22 | -2, 4 | 0, 0.3 | sarı zemin |
+| Tampon plakası | 12, 20 | -2, 4 | 0, 1.2 | gri, IR sensörlü |
+| Kol A tabanı | x=18.5, z=-8 | | 0, 3 | silindir r=2.2 |
+| Kol A eklemleri (sabit poz) | | | | (17,6,-13) → (16,5,-6) → (16,2.5,-2) |
+| Depolama zemini | -35, 10 | 0, 20 | 0, 0.3 | yeşil zemin |
+| Raf A | -30, -22 | 8, 14 | 0, ~8 | 3 kat, her kat ~3.5 cm |
+| Raf B | -19, -11 | 8, 14 | 0, ~8 | |
+| Raf C | -8, 0 | 12, 18 | 0, ~8 | |
+| Kol B tabanı | x=3, z=4 | | 0, 3 | silindir r=2.2 |
+| Kol B eklemleri (sabit poz) | | | | (7,8,3) → (5,7,10) → (-2,5,6) |
+| Server zemini | 22, 35 | 0, 20 | 0, 0.3 | mor zemin |
+| Kontrol + Server kutusu | 22, 35 | 0, 20 | 0, 6 | mor |
+| Server fanı | x=28.5, z=6 | | 6.5 | silindir r=2.8, döner |
+| Mini PC / Pi (kutu içinde) | 24, 30 | 12, 18 | 1, 4 | koyu |
+| Server kapı reed | 22.2, 22.6 | 12, 16 | 1.5, 4 | koyu |
+
+**Ürün (örnek küp):** 3 x 2.4 x 3 cm, turuncu renk. Bant üstünde y=3.6, z=-17 çizgisinde ilerler. Rafta y = raf kat yüksekliği + 2.
+
+**Simülasyonda hareket etmesi gereken öğeler:**
+- Ürün: besleme → bant → kamera → kapı → Kol A → tampon → Kol B → raf
+- Bant yüzeyi: hareket yönü +x
+- Pres kafası: dikeyde aşağı yukarı (y 3 ile 6)
+- Kapılar: z ekseninde açılıp kapanma (OK kapısı z -19..-17, Hatalı kapısı z -15.5..-13.5)
+- Kol A ve Kol B: 3 eklem açısı (taban dönüşü, omuz, dirsek) + tutucu
+- Fan: sürekli dönme
+- Alarm LED: yangın durumunda yanıp sönme
+- Buzzer: yangın durumunda ses
+
+---
+
+## 7. Donanım listesi
+
+### 7.1 Kontrol ve haberleşme
+| Parça | Adet | Not |
+|---|---|---|
+| ESP32 DevKit (ESP-WROOM-32D) | 4 | Klasik ESP32, USB-C veya micro-USB |
+| Mini PC / Raspberry Pi 5 (4 GB+) | 1 | Sunucu. Mevcut PC varsa maliyet 0 |
+| USB webcam | 1 | Denetim kamerası |
+
+### 7.2 Güç
+| Parça | Adet | Not |
+|---|---|---|
+| 5 V 5 A güç kaynağı | 1 | ESP32, servolar, sensörler |
+| 12 V adaptör (2-3 A) | 1 | Konveyör motoru, pres |
+| LM2596 buck modül | 3 | 12 V → 5 V |
+| Mini sigorta tutucu + sigorta | 2-3 | Kısa devre koruması |
+| Vidalı terminal bloklar | birkaç | Kablo düzeni |
+
+### 7.3 Konveyör ve üretim
+| Parça | Adet | Not |
+|---|---|---|
+| 12 V DC redüktörlü motor | 1 | Düşük devirli |
+| TB6612FNG motor sürücü | 1 | Bant motoru |
+| IR sensör modülü | 2 | Bant ve tampon plakası için |
+| SG90 / MG90S servo | 3-4 | Pres, 2 kapı, itici |
+| Bant malzemesi (kauçuk/kumaş), makara, iskelet | | Ahşap veya alüminyum profil |
+
+### 7.4 Robot kollar (2 adet, 3 DOF + tutucu)
+| Parça | Adet | Not |
+|---|---|---|
+| PCA9685 servo sürücü (I2C) | 1 | 16 kanal, iki kolu da sürer |
+| MG90S / MG996R servo | 6-8 | Her kol için 3 eklem + tutucu |
+| SG90 mini servo | 2 | Tutucu |
+| Kol iskeleti (ahşap, akrilik, hazır kit) | 2 | 3D yazıcı yok, lazer kesim veya hazır kit |
+
+### 7.5 Server odası, enerji, yangın, güvenlik
+| Parça | Adet | Not |
+|---|---|---|
+| DHT22 | 1 | Sıcaklık / nem |
+| 5 V veya 12 V fan | 1 | MOSFET ile sürülür |
+| Manyetik reed sensör | 1 | Kapı |
+| INA219 (I2C) | 1 | Akım / gerilim ölçümü |
+| 2 kanal röle modülü | 1 | Yük açma/kapama |
+| Alev sensörü | 1 | IR flame sensor |
+| MQ-2 duman / gaz sensörü | 1 | |
+| SW-420 titreşim sensörü | 1 | Deprem / çarpma |
+| Buzzer + kırmızı LED | 1+1 | Alarm |
+| 0.96" I2C OLED (SSD1306) | 1 | Durum ekranı |
+
+### 7.6 Genel
+- Jumper kablolar (erkek-erkek, erkek-dişi, dişi-dişi), breadboard 2-3 adet, 22 AWG ve 18 AWG kablo, ısıl büzüşen, lehim seti, multimetre
+- Ahşap / akrilik levha (maket zemini 70 x 40 cm), yapıştırıcı, vida
+- Test ürünleri: 3 x 2.4 x 3 cm küp, birkaç renk ve birkaç "hatalı" örnek (YOLOv8 eğitimi için)
+
+---
+
+## 8. Tahmini maliyet
+
+Bulunan fiyatlar (KDV dahil, satıcı sayfalarına göre, değişebilir):
+
+| Parça | Birim fiyat (TL) | Kaynak notu |
+|---|---|---|
+| ESP32 WROOM-32D DevKit V4 | 292,75 (indirimli 200,30) | Robotistan |
+| ESP32-CAM (RHYX M21-45) | 619,78 (indirimli 473,95) | Robotistan |
+| ESP32-CAM OV2640 | 560,08 | DirencNet |
+| 0.96" I2C OLED SSD1306 | 169,06 | Robotistan |
+| LM2596 buck modül | 71,45 | DirencNet |
+| TB6612FNG motor sürücü | 105,48 | Robotistan |
+
+Tahmini toplam (doğrulanmamış aralıklar):
+
+| Grup | Tahmini aralık (TL) |
+|---|---|
+| 4 ESP32 + buck + sürücü + OLED | ~2.000 |
+| Sensörler (DHT22, MQ-2, alev, reed, SW-420, IR, INA219) | 800-1.500 |
+| Güç kaynakları (5 V + 12 V) | 350-600 |
+| Servolar + PCA9685 + kol iskeleti (2 kol) | 800-1.500 |
+| Webcam | 200-400 |
+| Motor, bant, mekanik malzeme, maket zemini | 600-1.200 |
+| Kablo, breadboard, klemens, sigorta | 400-700 |
+| **Toplam (tahmini)** | **~5.000-8.000** (mini PC/Pi hariç) |
+
+Maliyeti düşürmek için: ESP32 sayısını azaltmak, okul laboratuvarı ve simülasyon (Wokwi) kullanmak, mevcut PC'yi sunucu yapmak.
+
+---
+
+## 9. ESP32 pin planı (indikatif)
+
+Ortak kural: GPIO34-39 yalnızca giriş, dahili pull-up yok. GPIO0, 2, 12, 15 ve 6-11 kullanılmayacak.
+I2C hattı: GPIO21 (SDA), GPIO22 (SCL). Adresler: OLED 0x3C, PCA9685 0x40, INA219 0x41 (A0 jumper ile).
+
+**ESP32 #1: Besleme + bant + pres + kapılar**
+| Bileşen | Pin |
+|---|---|
+| TB6612 PWMA | GPIO25 |
+| TB6612 AIN1 / AIN2 | GPIO26 / GPIO27 |
+| TB6612 STBY | GPIO14 |
+| IR sensör (bant, kamera noktası) | GPIO32 |
+| Besleme itici servo | GPIO12 yerine GPIO33 |
+| Pres servosu | GPIO13 |
+| OK kapısı servosu | GPIO16 |
+| Hatalı kapısı servosu | GPIO17 |
+
+**ESP32 #2: Kol A + Kol B**
+| Bileşen | Pin |
+|---|---|
+| PCA9685 (I2C) | GPIO21 / GPIO22 |
+| Tampon plakası IR sensör | GPIO34 (harici pull-up) |
+| Kol A tutucu servosu | PCA9685 kanal 3 |
+| Kol B tutucu servosu | PCA9685 kanal 7 |
+| Kol A eklem servoları | PCA9685 kanal 0-2 |
+| Kol B eklem servoları | PCA9685 kanal 4-6 |
+
+**ESP32 #3: Server + enerji**
+| Bileşen | Pin |
+|---|---|
+| DHT22 | GPIO4 |
+| Kapı reed sensörü | GPIO5 |
+| Fan (MOSFET) | GPIO23 |
+| Röle | GPIO18 |
+| INA219 (I2C) | GPIO21 / GPIO22 |
+| OLED (I2C) | GPIO21 / GPIO22 |
+
+**ESP32 #4: Yangın + güvenlik**
+| Bileşen | Pin |
+|---|---|
+| Alev sensörü | GPIO33 |
+| MQ-2 (analog) | GPIO36 |
+| SW-420 | GPIO39 |
+| Buzzer | GPIO19 |
+| Alarm LED | GPIO21 |
+
+Not: ESP32 #1'de GPIO12 boot sırasında sorun çıkarabileceği için besleme servosu GPIO33 üzerinde gösterilmiştir. Kesin atamayı yazılım yazmadan önce kart şemasıyla doğrulayın.
+
+---
+
+## 10. MQTT konu yapısı
+
+```
+fabrika/besleme/komut         PC → ESP32 #1   ürün bırak
+fabrika/konveyor/durum        ESP32 #1 → PC   ürün geldi / bant durdu
+fabrika/konveyor/komut        PC → ESP32 #1   bant başlat / durdur / hız
+fabrika/konveyor/karar        PC → ESP32 #1   OK / HATALI
+fabrika/pres/komut            PC → ESP32 #1   pres bas
+fabrika/depo/komut            PC → ESP32 #2   kol komutu (kol, hedef raf)
+fabrika/depo/durum            ESP32 #2 → PC   meşgul / tamam
+fabrika/tampon/durum          ESP32 #2 → PC   boş / dolu
+fabrika/server/sensor         ESP32 #3 → PC   sıcaklık, nem, kapı
+fabrika/enerji/olcum          ESP32 #3 → PC   akım, gerilim, güç
+fabrika/enerji/komut          PC → ESP32 #3   röle aç/kapat
+fabrika/yangin/alarm          ESP32 #4 → PC   alev, duman, titreşim
+```
+
+Mesajlar JSON olabilir. Örnek: `{"zaman": "2026-11-08T12:00:00", "deger": 27.5}`
+
+---
+
+## 11. Veri tabanı şeması (SQLite başlangıç için)
+
+```sql
+CREATE TABLE urun (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  giris_zamani TEXT,
+  sonuc TEXT,            -- OK / HATALI
+  guven REAL,            -- YOLOv8 güven skoru
+  raf_no TEXT,           -- A1, A2, B1, ...
+  depolama_zamani TEXT
+);
+
+CREATE TABLE sensor_olcum (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  zaman TEXT,
+  kaynak TEXT,           -- server, enerji, yangin
+  tip TEXT,              -- sicaklik, nem, akim, gerilim, duman...
+  deger REAL
+);
+
+CREATE TABLE olay (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  zaman TEXT,
+  seviye TEXT,           -- bilgi, uyari, alarm
+  kaynak TEXT,
+  mesaj TEXT
+);
+
+CREATE TABLE kullanici (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ad TEXT UNIQUE,
+  sifre_hash TEXT,
+  rol TEXT               -- yonetici, izleyici
+);
+
+CREATE TABLE raf (
+  raf_no TEXT PRIMARY KEY,
+  dolu INTEGER,
+  urun_id INTEGER
+);
+```
+
+---
+
+## 12. Web arayüzü
+
+**Sayfalar:**
+- Giriş (kullanıcı adı ve şifre)
+- Genel durum paneli: ürün sayısı, hatalı oranı, bant durumu, tampon durumu, raf doluluğu
+- Kontrol: bant başlat/durdur/hız, pres bas, kol komutları (yetkili kullanıcı)
+- Kamera ve YOLOv8: anlık görüntü, son tespit sonuçları
+- Enerji: akım/gerilim/güç grafiği
+- Server ve ortam: sıcaklık, nem, kapı durumu
+- Yangın ve güvenlik: sensör durumu, alarm geçmişi
+- Olay günlüğü
+
+**Güvenlik (ders için bonus):** Fiziksel komutlar (pres, kol, bant) yetkili kullanıcıya açık olmalı. Şifreler hash'lenerek saklanmalı.
+
+---
+
+## 13. YOLOv8 notları
+
+- Hazır COCO modeli sizin ürünlerinizi tanımaz. **Kendi veri setinizi** hazırlayın.
+- Her sınıf için (OK ürün, hatalı ürün türleri) yaklaşık 100-300 fotoğraf. Farklı ışık ve açı.
+- Etiketleme: Roboflow gibi bir araç.
+- Eğitim: Google Colab ücretsiz GPU ile. `yolov8n` (nano) model hızlı ve hafif.
+- Çıkarım: PC'de, webcam kareleriyle. Sonuç `fabrika/konveyor/karar` konusuna yayınlanır.
+- Aydınlatma sabit olsun (LED bant). Kamera ürüne sabit mesafede ve açıda durmalı.
+
+---
+
+## 14. Güvenlik ve dikkat edilecekler
+
+- Maket amaçlıdır. Gerçek yangın alarmı veya endüstriyel güvenlik sistemi yerine geçmez.
+- 220 V ile doğrudan çalışmayın. Tüm devreler 5 V ve 12 V.
+- Gerçek alev kullanmayın. Maket içinde ahşap ve elektronik var.
+- Pil kullanılırsa: LiPo kutup yönüne dikkat, TP4056 şarj modülü, kısa devre koruması.
+- ESP32'de GPIO34-39 sadece giriş ve pull-up yok. Switch'ler için harici direnç.
+- Aynı I2C hattında adres çakışması olmasın (INA219 için 0x41).
+- Kolların çalışma alanları kesişmemeli. Yazılımda ayrı bölgeler tanımlanmalı.
+
+---
+
+## 15. Simülasyon için öneriler
+
+3D simülasyon (Three.js, Unity, Godot, Blender, vb.) kurarken:
+
+1. **Sahne:** Bölüm 6'daki koordinat tablosunu doğrudan kullanın. 1 birim = 1 cm.
+2. **Durum makinesi:** Ürünün her adımı (besleme, bant, kamera, karar, kapı, Kol A, tampon, Kol B, raf) bir durum olarak tanımlayın.
+3. **Hareketli parçalar:** Bölüm 6'daki listeyi baz alın.
+4. **Zamanlama:** Bant hızı, kol hareket süresi, pres süresi parametre olsun.
+5. **Olaylar:** Yangın alarmı, hatalı ürün, tampon dolu gibi senaryolar tetiklenebilsin.
+6. **Veri akışı:** Simülasyon MQTT mesajlarını (Bölüm 10) taklit edebilirse, aynı web arayüzü hem simülasyonla hem gerçek donanımla çalışır.
+7. **Bu sohbette üretilen dosyalar:**
+   - `fabrika_maket_teknik_cizim.svg` (2D üstten görünüm; eski 80x40 yerleşim, güncel değil)
+   - `fabrika_3d.html` (Three.js ile statik 3D model, güncel 70x40 yerleşim)
+
+---
+
+## 16. Açık kararlar
+
+- Sunucu: mini PC / Raspberry Pi 5 / mevcut PC
+- Ürün girişi: manuel mi, magazin ve itici ile otomatik mi
+- Kol türü: kendi yaptığınız iskelet mi, hazır kit mi
+- Raf sayısı ve hücre boyutları
+- Ürün şekli ve boyutu (küp, silindir vb.) ve "hatalı" ürünün tanımı (renk, çizik, eksik parça)
