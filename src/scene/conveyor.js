@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { CONVEYOR as C, EPS } from '../config.js';
+import { BELT, CONVEYOR as C, EPS } from '../config.js';
 import { beltTexture } from './materials.js';
 import { addMesh, cylinder, halfCylinderZ, range, rbox, screw, wire } from './parts.js';
 
@@ -73,6 +73,11 @@ export function createConveyor(scene, M) {
     [m.axisX - 1.5, 0.8, cap.z[1] + 3.2]], 0.09, M.wireBlack, { segments: 14 });
   [[m.bracket.x[0] + 0.4, m.bracket.z[0] + 0.4], [m.bracket.x[1] - 0.4, m.bracket.z[1] - 0.4]]
     .forEach(([x, z]) => screw(scene, M, [x, m.bracket.y[1], z], 'y', 0.25));
+
+  // Yan kılavuzlar: ürünün bant dışına kaymasını önler (fizik gövdesi config ile aynı)
+  const gd = BELT.guide;
+  [[C.beltZ[0] - gd.thickness, C.beltZ[0]], [C.beltZ[1], C.beltZ[1] + gd.thickness]].forEach((z) =>
+    range(scene, { x: gd.xs, z, y: [C.rails.y[1], C.beltTopY + gd.height] }, M.aluminum, 0.05));
 
   // Ray üst vidaları
   for (let x = rx0 + 3; x < rx1; x += 8) {

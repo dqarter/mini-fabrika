@@ -113,8 +113,8 @@ Taban: x[-35, 35], z[-20, 20], kalınlık 1 cm (y: -1 ile 0).
 | Nesne | x aralığı | z aralığı | y aralığı | Not |
 |---|---|---|---|---|
 | Besleme bölgesi zemini | -35, -25 | -20, -10 | 0, 0.3 | mavi zemin |
-| Besleme magazini | -34, -26 | -19, -11 | 0, 9 | gri kutu |
-| İtici servo | -26, -23 | -15, -13 | 4, 5 | magazin ucunda |
+| Besleme magazini | -34, -26 | -19, -11 | 0, 9 | gri kutu; kaide y 0-3 (bant yüzeyi ile aynı yükseklik), üstü açık kolon, +x duvarında y 3-5.6 çıkış yuvası, arkada tutucu plaka |
+| İtici servo | -34.6, -32.3 | -14.8, -13.6 | 9.3, 11.5 | magazin tepesinde, krank-kayar mekanizma (krank 3 cm, biyel 6 cm); kürek y 3-5.4, z -18.3..-13.9, x yönünde 5.5 cm kurs. Eski değer x -26..-23, z -15..-13, y 4-5: mekanik olarak ürünü iteremiyordu |
 | Bant bölgesi zemini | -25, 15 | -20, -14 | 0, 0.3 | mavi zemin |
 | Bant yüzeyi | -25, 15 | -19, -15 | 2, 3 | koyu gri, 40 x 4 cm yüzey |
 | Bant yan kenarları | -25, 15 | -20, -19 ve -15, -14 | 0, 2 | gri |

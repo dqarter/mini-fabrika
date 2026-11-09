@@ -104,6 +104,32 @@ export const PRODUCT = {
   labelSize: [1.8, 1.0],                  // yan etiket
 };
 
+// ---------------------------------------------------------------- Zamanlama ve fizik
+export const TIMING = {
+  fixedStep: 1 / 120,        // fizik ve çekirdek adımı (s)
+  maxStepsPerFrame: 16,      // kare başına en çok adım (yavaş cihazda sarkmayı sınırlar)
+  simSpeed: 1,               // simülasyon hızı çarpanı (1 = gerçek zaman)
+  simSpeeds: [0.5, 1, 2, 4], // arayüzden seçilebilir hızlar
+};
+
+export const PHYSICS = {
+  gravity: -981,             // cm/s^2
+  product: { massG: 8, friction: 0.45, restitution: 0.05, linearDamping: 0.02, angularDamping: 0.6 },
+  belt: { friction: 0.9 },   // bant yüzeyi (lastik) sürtünme katsayısı
+  steel: { friction: 0.35 }, // metal/plastik yüzeyler
+  board: { friction: 0.5 },
+  contactTolerance: 0.35,    // bant temas kontrolü için yükseklik toleransı (cm)
+  ccd: true,
+};
+
+// Bant: 12 V redüktörlü motor, makara çapı 2.4 cm
+export const BELT = {
+  nominalSpeed: 6,           // cm/s (PWM %100)
+  accelTime: 0.25,           // 0'dan nominal hıza (s)
+  speedSteps: { yavas: 0.5, normal: 1, hizli: 1.5 },
+  guide: { height: 1.2, thickness: 0.3, xs: [-24.5, 12.5] },   // yan kılavuzlar (rayın üstünde)
+};
+
 // ---------------------------------------------------------------- Konveyör
 const BELT_TOP = 3;
 export const CONVEYOR = {
@@ -131,11 +157,32 @@ export const CONVEYOR = {
 };
 
 export const FEED = {
-  magazine: { x: [-34, -26], z: [-19, -11], y: [0, 9], wall: 0.4, floorY: 2.6,
-              column: { x: -30, z: -17 }, stackCount: 2, stackGap: 0.1 },
-  pusher: { x: [-26, -23], z: [-15, -13], y: [4, 5],
-            lever: { length: 3.2, width: 0.6, height: 0.5, paddle: [0.5, 1.6, 1.0] } },
+  magazine: { x: [-34, -26], z: [-19, -11], y: [0, 9], wall: 0.4, floorY: 3,
+              column: { x: -27.9, z: -17 }, stackCount: 2, stackGap: 0.1,
+              slotHeight: 2.6,                 // +x duvarındaki çıkış yuvası yüksekliği
+              slit: { z: [-14.5, -13.9] },     // itici gövdesinin geçtiği dar yarık (yığının yanında)
+              // Yığının arkasındaki tutucu plaka: kürek geri çekilirken üstteki ürünü sürüklemesin
+              backGuide: { x: [-29.9, -29.5], z: [-18.6, -15.4] },
+              refill: { interval: 2, spawnY: 8.6 } },  // operatör boşalan magazini üstten doldurur
   ramp: { x: [-26, -25], z: [-19, -15], y: [2.6, 3] },
+};
+
+// İtici: tepede SG90 servo + krank-kayar mekanizma; yatay kızak ürünü bant başına iter.
+// Kızak z=shaft.z çizgisinde x yönünde hareket eder; x = shaft.x + r*cos(a) + sqrt(L^2 - (r*sin(a))^2)
+export const PUSHER = {
+  shaft: { x: -33.44, z: -14.2, baseY: 9.3 },    // servo mili (kaide üstü); kızak yığının yanından geçer
+  bridge: { x: [-33.8, -31], z: [-18.6, -11.4], y: [8.6, 9] },   // magazin duvarları arası kiriş
+  plate: { x: [-34.6, -31], z: [-15.7, -12.7], y: [9, 9.3] },
+  crank: { radius: 3, rodLength: 6, rodRadius: 0.2 },
+  rodY: 12.2,                                    // biyel kolu yüksekliği
+  restAngleDeg: 135, pushAngleDeg: 0,            // servo açıları (derece)
+  servoRateDegPerSec: 500,                       // SG90: ~0.12 s / 60 derece
+  // Kürek ürünün arkasını iter; gövdeye z=shaft.z'de bağlanır, yığınla çarpışmaz
+  // Kürek ürün boyunda uzun bir çubuktur: itme bitince üstteki ürün çubuğun üstünde durur,
+  // çubuk geri çekilince düşer. frontOffset: ön yüzün kızak ekseninden uzaklığı.
+  paddle: { length: 3.9, frontOffset: 0.3, z: [-18.3, -13.9], height: 2.4, y0: 3 },
+  stemSize: 0.5,
+  retractAfter: 0.15,                            // itme sonrası bekleme (s)
 };
 
 export const PRESS = {
@@ -155,6 +202,26 @@ export const IR = {
   beamY: 4.2,                                   // ışın yüksekliği (ürün orta hizası)
   module: { size: [0.9, 2.0, 0.9], z: 0.6 },    // ışın modülü (verici/alıcı)
   led: { x: -1.5, z: -17, radius: 0.6, height: 0.4, y0: 7 },
+  debounceMs: 20,                               // sensör filtresi
+  // Işın kesilince bandı hemen durdurmak ürünü ortalamaz. Ürün ışına yarım boy yaklaşınca
+  // ortalı olur; bu yoldan filtre gecikmesi ve yavaşlama mesafesi düşülür (ESP32 yazılımında kalibrasyon).
+  stopDelay: (PRODUCT.size[0] / 2 - BELT.nominalSpeed * (0.02 + BELT.accelTime / 2)) / BELT.nominalSpeed,
+  beamHalfWidth: 0.15,                          // ışın kalınlığı (cm)
+};
+
+// Sahte ESP32 yazılımları ve ağ
+export const FIRMWARE = {
+  mqttLatency: [0.01, 0.04],                    // ESP32 -> PC mesaj gecikmesi aralığı (s)
+  mqttLatencyPc: [0.01, 0.03],                  // PC -> ESP32
+  irNoise: 0,                                   // ışın okuma hatası olasılığı (0 = hatasız)
+};
+
+// PC tarafı hat denetimi (durum makinesi)
+export const LINE = {
+  feedGap: 0.5,                 // bant başı boşaldıktan sonra yeni ürün bırakma gecikmesi (s)
+  inspectionTime: 1.5,          // kamera denetimi için bekleme (Aşama 3'te YOLO ile değişecek) (s)
+  endStop: { x: [15, 16.5], z: [-19, -15], y: [3, 6.5] },   // geçici: kapılar gelene kadar bant sonu durdurucu
+  removeAfter: 4,               // geçici: bant sonuna ulaşan ürün kaç sn sonra alınır (s)
 };
 
 export const WEBCAM = {
@@ -163,7 +230,7 @@ export const WEBCAM = {
   headSize: [2, 2, 1.6],
   poleRadius: 0.4,
   poleTop: [5, 7.5, -22.5],
-  lookAt: [5, 3.6, -17],
+  lookAt: [-1.5, 3.6, -17],   // IR noktasına (kamera noktası) eğik bakar
   lensRadius: 0.55,
 };
 
@@ -254,7 +321,6 @@ export const SERVER = {
 
 // ---------------------------------------------------------------- Simülasyon örnekleri (Aşama 1)
 export const DEMO_PRODUCTS = {
-  belt: [{ x: -20 }, { x: -4 }],
   rack: [{ cell: 'A1' }, { cell: 'B2' }, { cell: 'C1' }],
   badBin: [{ x: 19.5, z: -12, rotY: 0.4 }],
 };
