@@ -79,7 +79,8 @@ export function createProductFlow({ physics, sim, onSpawn = () => {}, onRemove =
           stats[bin]++;
           if ((bin === 'hatali') !== info.defective) wrongBin.count++;
         }
-        if (info.bin) {                               // operatör / Kol A (geçici) kutuyu boşaltır
+        // Operatör kutuyu boşaltır: yalnızca ürün hâlâ kutunun içindeyse (Kol A aldıysa dokunulmaz)
+        if (info.bin && bin === info.bin) {
           const wait = info.bin === 'ok' ? BINS.okEmptyAfter : BINS.badEmptyAfter;
           if (sim.time - info.binSince > wait) remove(rec);
         }

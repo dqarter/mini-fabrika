@@ -1,6 +1,6 @@
 import RAPIER from '@dimforge/rapier3d-compat';
-import { BELT, CONVEYOR, FEED, GATES, IR, PHYSICS, PRODUCT, PUSHER, TIMING, WORLD } from '../config.js';
-import { chuteTransform } from '../core/geometry.js';
+import { BELT, BUFFER, BUFFER_SENSE, CONVEYOR, FEED, GATES, IR, PHYSICS, PRODUCT, PUSHER, STORAGE, TIMING, WORLD } from '../config.js';
+import { chuteTransform, rackFrame } from '../core/geometry.js';
 
 // Rapier fizik katmanı. Çekirdek bunu bilmez; yalnızca `hw` arayüzü üzerinden bağlanır.
 // Çarpışma grupları: ortam, ürün, kinematik küreklerle kapılar
@@ -69,7 +69,9 @@ export async function createPhysics() {
   staticBox({ x: ob.x, z: ob.z, y: [0, ow] });
   staticBox({ x: [ob.x[1] - ow, ob.x[1]], z: ob.z, y: ob.y });
   staticBox({ x: ob.x, z: [ob.z[0], ob.z[0] + ow], y: ob.y });
-  staticBox({ x: ob.x, z: [ob.z[1] - ow, ob.z[1]], y: ob.y });
+  if (!ob.open.includes('+z')) staticBox({ x: ob.x, z: [ob.z[1] - ow, ob.z[1]], y: ob.y });
+  else staticBox({ x: ob.x, z: [ob.z[1] - ow, ob.z[1]], y: [0, ob.lip] });          // alçak dudak
+  staticBox({ x: ob.catch.x, z: ob.z, y: ob.catch.y });         // tampon çubuğu: ürünü tutuş mesafesinde durdurur
 
   // Hatalı rampası ve hatalı kutusu (-z tarafı açık: bant rayı sınırdır)
   chute(GATES.badChute, 'z');
@@ -78,6 +80,42 @@ export async function createPhysics() {
   staticBox({ x: bb.x, z: [bb.z[1] - bw, bb.z[1]], y: bb.y });
   staticBox({ x: [bb.x[0], bb.x[0] + bw], z: bb.z, y: bb.y });
   staticBox({ x: [bb.x[1] - bw, bb.x[1]], z: bb.z, y: bb.y });
+
+  // Tampon plakası (iki kat) ve ürün yerini sabitleyen köşe kılavuzları (L şekli)
+  staticBox({ x: BUFFER.lower.x, z: BUFFER.lower.z, y: BUFFER.lower.y });
+  staticBox({ x: BUFFER.upper.x, z: BUFFER.upper.z, y: BUFFER.upper.y });
+  {
+    const r = BUFFER.upper.recess, [gl, gh, gt] = BUFFER.guideSize, gy = BUFFER.upper.y[1];
+    const around = (c, w) => [c - w / 2, c + w / 2];          // merkez ve genişlikten aralık
+    for (const [x, z, sx, sz] of [[r.x[0], r.z[0], 1, 1], [r.x[1], r.z[0], -1, 1], [r.x[0], r.z[1], 1, -1], [r.x[1], r.z[1], -1, -1]]) {
+      // buffer.js ile aynı iki kol: x boyunca uzanan ve z boyunca uzanan; ürün alanının dışında kalır
+      staticBox({ x: around(x + sx * (gl / 2 - 0.1), gl), z: around(z - sz * gt / 2, gt), y: [gy, gy + gh] });
+      staticBox({ x: around(x - sx * gt / 2, gt), z: around(z + sz * (gl / 2 - 0.1), gl), y: [gy, gy + gh] });
+    }
+  }
+
+  // Raflar (tabana dönük): taban, tablalar, dikmeler, arka çıtalar. Kutular raf yerel çerçevesinde tanımlı ve
+  // raf rot'u kadar döndürülmüş dünya kutuları olarak eklenir.
+  function rotBox(frame, { x, z, y }) {
+    const lc = { x: mid(x), z: mid(z) };
+    const wc = frame.toWorld(lc.x, lc.z);
+    const body = world.createRigidBody(RAPIER.RigidBodyDesc.fixed()
+      .setTranslation(wc.x, mid(y), wc.z).setRotation({ x: 0, y: Math.sin(frame.rot / 2), z: 0, w: Math.cos(frame.rot / 2) }));
+    world.createCollider(RAPIER.ColliderDesc.cuboid((x[1] - x[0]) / 2, (y[1] - y[0]) / 2, (z[1] - z[0]) / 2)
+      .setFriction(PHYSICS.steel.friction).setCollisionGroups(groups(G.ENV, G.PRODUCT)), body);
+  }
+  for (const rk of STORAGE.racks) {
+    const f = rackFrame(rk), ps = STORAGE.postSize;
+    const x = [-f.hw, f.hw], z = [-f.hd, f.hd];
+    rotBox(f, { x, z, y: [0, STORAGE.baseHeight] });
+    for (const top of STORAGE.shelfTops) {
+      rotBox(f, { x, z, y: [top - STORAGE.shelfThickness, top] });
+      rotBox(f, { x: [x[0] + ps, x[1] - ps], z: [z[1] - STORAGE.backPanelThickness, z[1]], y: [top, top + 1.3] });
+    }
+    const topY = STORAGE.shelfTops[STORAGE.shelfTops.length - 1] + 1.2;
+    for (const [px, pz] of [[x[0], z[0]], [x[1] - ps, z[0]], [x[0], z[1] - ps], [x[1] - ps, z[1] - ps]])
+      rotBox(f, { x: [px, px + ps], z: [pz, pz + ps], y: [STORAGE.baseHeight, topY] });
+  }
 
   // ---- Kinematik gövdeler: itici kürek (magazin), OK kapısı, hatalı küreği
   function kinematic(center, half) {
@@ -89,7 +127,7 @@ export async function createPhysics() {
   const pd = PUSHER.paddle;
   const pusherBody = kinematic({ x: PUSHER.shaft.x, y: pd.y0 + pd.height / 2, z: mid(pd.z) }, [pd.length / 2, pd.height / 2, (pd.z[1] - pd.z[0]) / 2]);
   const gk = GATES.ok, gb = GATES.bad;
-  const okGateBody = kinematic({ x: mid(gk.x), y: mid(gk.y), z: mid(gk.closedZ) }, [(gk.x[1] - gk.x[0]) / 2, (gk.y[1] - gk.y[0]) / 2, (gk.closedZ[1] - gk.closedZ[0]) / 2]);
+  const okGateBody = kinematic({ x: gk.hinge[0], y: mid(gk.y), z: gk.hinge[1] + gk.length / 2 }, [gk.thickness / 2, (gk.y[1] - gk.y[0]) / 2, gk.length / 2]);
   const badGateBody = kinematic({ x: mid(gb.x), y: mid(gb.y), z: mid(gb.restZ) }, [(gb.x[1] - gb.x[0]) / 2, (gb.y[1] - gb.y[0]) / 2, (gb.restZ[1] - gb.restZ[0]) / 2]);
 
   // ---- Ürünler
@@ -132,6 +170,17 @@ export async function createPhysics() {
   const beamLen = IR.posts[1][0] - IR.posts[0][1];
   const beamRay = new RAPIER.Ray(beamOrigin, { x: 0, y: 0, z: 1 });
 
+  // Tampon plakasında ürün var mı (IR sensörü: plaka merkezinin üstü)
+  const [bcx, bcz] = BUFFER.center;
+  function bufferOccupied() {
+    for (const p of products) {
+      const t = p.body.translation();
+      if (Math.abs(t.x - bcx) < BUFFER_SENSE.radius && Math.abs(t.z - bcz) < BUFFER_SENSE.radius
+        && t.y > BUFFER.spot.y && t.y < BUFFER.spot.y + BUFFER_SENSE.height) return true;
+    }
+    return false;
+  }
+
   const place = (body, p, immediate) => (immediate ? body.setTranslation(p, true) : body.setNextKinematicTranslation(p));
   return {
     world,
@@ -145,8 +194,36 @@ export async function createPhysics() {
     },
     // Kapılar: 0 = kapalı/dinlenme, 1 = tam açık/itilmiş
     setGates(okFrac, badFrac, immediate = false) {
-      place(okGateBody, { x: mid(gk.x), y: mid(gk.y), z: mid(gk.closedZ) + okFrac * gk.openShift }, immediate);
+      // OK kanadı menteşe etrafında döner: eksen yönü (sin a, 0, cos a), merkez menteşeden yarım boy ileride
+      const a = okFrac * gk.openRad;
+      place(okGateBody, { x: gk.hinge[0] + Math.sin(a) * gk.length / 2, y: mid(gk.y), z: gk.hinge[1] + Math.cos(a) * gk.length / 2 }, immediate);
+      const q = { x: 0, y: Math.sin(a / 2), z: 0, w: Math.cos(a / 2) };
+      if (immediate) okGateBody.setRotation(q, true); else okGateBody.setNextKinematicRotation(q);
       place(badGateBody, { x: mid(gb.x), y: mid(gb.y), z: mid(gb.restZ) + badFrac * gb.stroke }, immediate);
+    },
+    bufferOccupied,
+    // Tutma: ürün kinematik olur ve tutucu konumunu izler; bırakınca yeniden dinamik olur.
+    holdProduct(rec) { rec.body.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased, true); rec.held = true; },
+    setHeldPose(rec, p, q) {
+      rec.body.setNextKinematicTranslation(p);
+      rec.body.setNextKinematicRotation(q);
+    },
+    releaseProduct(rec) {
+      rec.body.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
+      rec.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
+      rec.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+      rec.held = false;
+    },
+    // Noktaya en yakın (tutulmayan) ürün ve mesafesi
+    nearestProduct(p, maxDist) {
+      let best = null, bd = maxDist;
+      for (const rec of products) {
+        if (rec.held) continue;
+        const t = rec.body.translation();
+        const d = Math.hypot(t.x - p.x, t.y - p.y, t.z - p.z);
+        if (d < bd) { bd = d; best = rec; }
+      }
+      return best;
     },
     // IR ışını: verici -> alıcı arasında ürün var mı (ham okuma)
     irBlocked() {

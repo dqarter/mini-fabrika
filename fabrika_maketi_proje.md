@@ -123,11 +123,11 @@ Taban: x[-35, 35], z[-20, 20], kalınlık 1 cm (y: -1 ile 0).
 | Pres kafası | -14, -10 | -19, -15 | dinlenme 6.5-8.5, basma alt yüzü 5.4 | koyu, aşağı yukarı hareket (alt yüz 6.5 ile 5.4 arası). Eski değer y 3-6: ürünle çakışıyordu |
 | IR sensör direği | -2, -1 | -20, -14 | 3, 7 | üstte kırmızı led (r=0.6) |
 | Webcam | 4, 6 | -24, -22 | 7, 9 | direk: x 4.5-5.5, z -22.5 ile -18, y 2.5-7 |
-| OK kapısı | 15, 16.5 | kapalı -19.2..-14.8, açık -14.6..-10.2 | 3, 6 | yeşil, bant sonu durdurucu; z yönünde 4.6 cm kayar (kremayer-pinyon, servo 0-90 derece). Eski değer z -19..-17: ürünü yarım durdurup tam yönlendiremiyordu |
+| OK kapısı | menteşe (15.75, -19.4), kanat boyu 4.4 | kapalı: +z yönünde (z -19.4..-15), açık: +x yönünde (90 derece döner) | 3, 6 | yeşil döner kanat; servo menteşenin üstünde (x 14.4-17.1, z -20.1..-18.7, y 6-8.4). Bant sonu durdurucu, açılınca ürün rampadan kayar. Eski değer x 15-16.5, z -19..-17 (kayan kapı, kremayer-pinyon sürücüsü Kol A'nın yoluna giriyordu) |
 | Hatalı kapısı (itici) | 8, 11.2 | dinlenme -19.9..-19.4, itilmiş +4.9 cm | 3, 5.4 | kırmızı, bandın +z yanındaki kılavuz boşluğunda z yönünde kayan itici kürek (servo + kremayer-pinyon). Eski değer x 15-16.5, z -15.5..-13.5: bu konumdan hatalı kutusuna itmek mümkün değildi |
 | OK çıkış rampası | 15, 19.5 | -20, -14 | 0.3, 2.85 | çelik, bant sonundan OK kutusu zeminine kadar eğimli (yaklaşık 31 derece) |
 | Hatalı rampası | 7.8, 11.4 | -15, -11 | 0.3, 2.85 | çelik, bant kenarından hatalı kutusu zeminine kadar eğimli |
-| OK kutusu | 17, 22 | -20, -14 | 0, 3 | yeşil, -x tarafı açık (rampa içeri girer); Kol A buradan alır. Eski değer z -20..-16: ürün (z merkezi -17) kutuya sığmıyordu |
+| OK kutusu | 17, 22 | -20, -14 | 0, 3 | yeşil, -x tarafı açık (rampa içeri girer), +z tarafı Kol A'nın yatay yaklaşımı için açık (0.9 cm alçak dudak), x 20.7-20.95'te 2.2 cm yüksekliğinde tampon çubuğu: ürün x=19.2'de durur, Kol A buradan alır. Eski değer z -20..-16: ürün (z merkezi -17) kutuya sığmıyordu |
 | Hatalı kutusu | 7, 12 | -14, -6 | 0, 3 | kırmızı, -z tarafı açık (rampa içeri girer); elle boşaltılır. Eski değer x 17-22, z -14..-10: bant kenarından ulaşılamıyordu |
 | Enerji + yangın zemini | 22, 35 | -20, -4 | 0, 0.3 | kırmızı zemin |
 | Enerji + yangın gövdesi | 22, 35 | -20, -4 | 0, 5 | koyu kırmızı |
@@ -139,13 +139,12 @@ Taban: x[-35, 35], z[-20, 20], kalınlık 1 cm (y: -1 ile 0).
 | Tampon bölgesi zemini | 12, 22 | -2, 4 | 0, 0.3 | sarı zemin |
 | Tampon plakası | 12, 20 | -2, 4 | 0, 1.2 | gri, IR sensörlü |
 | Kol A tabanı | x=18.5, z=-8 | | 0, 3 | silindir r=2.2 |
-| Kol A eklemleri (sabit poz) | | | | (17,6,-13) → (16,5,-6) → (16,2.5,-2) |
+| Kol A | | | | 3 servolu (taban dönüşü, omuz, dirsek) + yatay tutucu (paralel bağ). Üst kol ve ön kol 10.5 cm, tutucu 4 cm. Omuz ekseni y=5.9. Servo sınırları: omuz -10..170, dirsek -165..10 derece. Eski değer: eklem noktaları (17,6,-13)→(16,5,-6)→(16,2.5,-2), bağlantı boyu ~6-7 cm (raflara erişemiyordu) |
 | Depolama zemini | -35, 10 | 0, 20 | 0, 0.3 | yeşil zemin |
-| Raf A | -30, -22 | 8, 14 | 0, ~8 | 3 kat, her kat ~3.5 cm |
-| Raf B | -19, -11 | 8, 14 | 0, ~8 | |
-| Raf C | -8, 0 | 12, 18 | 0, ~8 | |
-| Kol B tabanı | x=3, z=4 | | 0, 3 | silindir r=2.2 |
-| Kol B eklemleri (sabit poz) | | | | (7,8,3) → (5,7,10) → (-2,5,6) |
+| Raf A | merkez (-25, 9), 8x8 | tabana dönük | 0, 11.5 + dikmeler | 3 kat (tabla üstleri y 1.5, 6.5, 11.5; 5 cm aralık), ön yüzü Kol B tabanına bakar. Eski değer x -30..-22, z 8..14, kat aralığı 3.5 cm (tutucu sığmıyordu) |
+| Raf B | merkez (-14, 15), 7x6 | tabana dönük | 0, 11.5 + dikmeler | eski değer x -19..-11, z 8..14 (Raf A'nın önünü kapatıyordu) |
+| Raf C | merkez (-2, 16), 8x6 | tabana dönük | 0, 11.5 + dikmeler | eski değer x -8..0, z 12..18 |
+| Kol B tabanı | x=-5, z=3 | | 0, 3 | silindir r=2.2. Tampona ve Raf A'ya ~21 cm. Eski değer (3,4): Raf A'ya 30 cm, ulaşılamıyordu |
 | Server zemini | 22, 35 | 0, 20 | 0, 0.3 | mor zemin |
 | Kontrol + Server kutusu | 22, 35 | 0, 20 | 0, 6 | mor |
 | Server fanı | x=28.5, z=6 | | 6.5 | silindir r=2.8, döner |

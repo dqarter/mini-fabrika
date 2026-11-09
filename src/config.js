@@ -242,13 +242,25 @@ export const LINE = {
 // hatalı ürünü bant kenarından rampaya, oradan hatalı kutusuna iter. Servo açısı (0..90) kayma oranına çevrilir.
 export const GATES = {
   servoRateDegPerSec: 500, servoRangeDeg: 90,
-  ok: { x: [15, 16.5], y: [3, 6], closedZ: [-19.2, -14.8], openShift: 4.6, color: 'binGreen' },
+  // OK kapısı: menteşesi (bant sonu, -z kenarı) üstündeki servoyla dönen kanat. Kapalı: z yönünde bandı kapatır;
+  // açık: 90 derece dönüp x yönünde -z duvarına yatar (ürün hattı serbest). Servo menteşenin üstündedir (Kol A'nın
+  // yolundan uzak: eski kremayer-pinyon sürücüsü kolun yoluna giriyordu).
+  ok: { hinge: [15.75, -19.4], length: 4.4, thickness: 0.8, y: [3, 6], openRad: Math.PI / 2, color: 'binGreen',
+        mount: { x: [14.4, 17.1], z: [-20.1, -18.7], y: [6, 8.4] } },
   bad: { x: [8, 11.2], y: [3, 5.4], restZ: [-19.9, -19.4], stroke: 4.9, color: 'binRed' },
   // Rampalar kutu zeminine (y=0.3) kadar iner: ürün eğik takılı kalmasın
   // topY bant yüzeyinden biraz aşağıdadır (ürün rampanın köşesine takılmasın, kenardan küçük basamakla düşsün)
-  okChute: { x: [15, 19.5], z: [-20, -14], topY: 2.85, bottomY: 0.3 },       // bant sonu -> OK kutusu
+  // Hatalı küreğinin servo dikmesi ve servo gövdesi (kremayer-pinyon sürücüsü; engel modeli ve görsel için)
+  badMount: { column: { x: [12.6, 13.4], z: [-14.8, -14.2], y: [2, 7.8] }, servo: { x: [10.6, 12.9], z: [-14.8, -13.6], y: [5.5, 7.9] } },
+  okChute: { x: [15, 17.8], z: [-20, -14], topY: 2.85, bottomY: 0.3 },       // bant sonu -> OK kutusu
   badChute: { x: [7.8, 11.4], z: [-15, -11], topY: 2.85, bottomY: 0.3 },     // bant kenarı -> hatalı kutusu
-  okBox:  { x: [17, 22], z: [-20, -14], y: [0, 3], wall: 0.3, label: 'OK' },
+  // OK kutusu: -x (rampa girişi) ve +z (Kol A'nın yatay yaklaşımı) tarafları açık. catch: ürünü Kol A'nın
+  // tutabileceği mesafede (parmakların arkasına yer kalacak şekilde) durduran alçak çubuk.
+  // lip: +z kenarında alçak dudak; ürün dışarı kaymasın, Kol A'nın pedleri (alt kenar y>=1.05) engellenmesin.
+  okBox:  { x: [17, 22], z: [-20, -14], y: [0, 3], wall: 0.3, label: 'OK', open: ['-x', '+z'], lip: 0.9,
+            // Çubuk ürünün ağırlık merkezi hizasına kadar yüksek: çarpma yüzeyi merkeze denk gelir, ürün öne devrilip
+            // çubuğa binmez (alçak çubukta binip eğik kalıyor ve kapanan kapı kanadı onu fırlatıyordu).
+            catch: { x: [20.7, 20.95], y: [0.3, 2.5] } },
   badBox: { x: [7, 12], z: [-14, -6], y: [0, 3], wall: 0.3, label: 'HATALI' },
   servoSize: 1,                 // kapı mekanizması süs boyutları için ölçek
 };
@@ -264,7 +276,7 @@ export const SORTING = {
 
 // Kutular: boşaltma (operatör) süreleri. OK kutusu Kol A gelene kadar geçici olarak boşaltılır.
 export const BINS = {
-  okEmptyAfter: 5,              // geçici (Aşama 5'te Kol A alacak) (s)
+  okEmptyAfter: 60,             // OK kutusunu Kol A boşaltır; tıkanırsa operatör bu sürede alır (s)
   badEmptyAfter: 8,             // operatör hatalı kutusunu boşaltır (s)
 };
 
@@ -304,42 +316,74 @@ export const BUFFER = {
   spot: { y: 1.2 },
 };
 
+// Tampon plakası IR sensörü: bu bölgede ürün varsa "dolu"
+// height: ürün merkezinin plaka üstünden en çok bu kadar yukarıda olması (yansımalı IR yalnızca yakını görür)
+export const BUFFER_SENSE = { radius: 1.8, height: 1.7, debounceMs: 30 };
+
 // ---------------------------------------------------------------- Kollar
+// 3 servolu kol (taban dönüşü, omuz, dirsek) + paralel bağlantılı yatay tutucu (MeArm tarzı).
+// Bileğin açısı servo değil mekanik bağdır: tutucu her zaman yatay kalır (bilek = -(omuz + dirsek)).
+// Tutucu uzunluğu: bilek eksenine göre pedlerin merkezine (tcp) kadar.
+const FINGER_LENGTH = 2.3, GRIPPER_LENGTH = 4, WRIST_OFFSET = 0.9;
 export const ARM = {
   base: { radius: 2.2, height: 3, ringRadius: 1.9, ringHeight: 0.6 },
   turntable: { radius: 1.7, height: 0.5 },
   shoulderY: 2.4,                 // dönen tablanın üstünden omuz ekseni yüksekliği
-  upperLength: 7, foreLength: 7, gripperLength: 4,
+  upperLength: 10.5, foreLength: 10.5, gripperLength: GRIPPER_LENGTH, wristOffset: WRIST_OFFSET,
+  tcpOffset: WRIST_OFFSET + GRIPPER_LENGTH - FINGER_LENGTH / 2,   // bilekten ped merkezine (yatay)
   plate: { height: 1.3, thickness: 0.25, gap: 2.4 },
   jointRadius: 1.1,
-  fingers: { thickness: 0.35, width: 0.9, length: 2.3, openMax: 2.2 },  // openMax: yarım açıklık (cm)
-  limits: {                                                              // derece
-    yaw: [-180, 180], shoulder: [-10, 170], elbow: [-150, 10], wrist: [-120, 60],
-  },
+  fingers: { thickness: 0.35, width: 0.9, length: FINGER_LENGTH, openHalf: 1.9, closedHalf: 0.3 },   // yarım açıklık (cm)
+  grip: { ratePerSec: 4 },        // tutucu servosu: açıklık oranı değişim hızı (1/s)
+  limits: { shoulder: [-10, 170], elbow: [-165, 10] },                                          // derece (servo 175 derece)
+  motion: { vmaxDeg: 140, amaxDeg: 560 },                 // eklem hız/ivme sınırı (derece/s, derece/s^2): MG996R yük altında
+  // Yüksek poz: üst kol dik, ön kol yatay. tcp ~14 cm uzakta ve ~16 cm yükseklikte: bütün sahne nesnelerinin
+  // (en yüksek raf dikmesi 12.7) üstünde. Kol bu pozda yön değiştirir.
+  high: { shoulder: 90 * Math.PI / 180, elbow: -90 * Math.PI / 180 },
 };
 const DEG = Math.PI / 180;
+// home: dinlenme pozu (yaw radyan, shoulder/elbow radyan, grip 0..1). Kollar dinlenirken tampondan uzaktadır.
 export const ARM_A = {
   id: 'A', base: [18.5, -8],
-  // Başlangıç poz: tampon plakasına bakar
-  home: { yaw: Math.atan2(-(1 - -8), 16 - 18.5), shoulder: 60 * DEG, elbow: -90 * DEG, wrist: -60 * DEG, grip: 1 },
+  home: { yaw: Math.atan2(-(-17 - -8), 19.3 - 18.5), shoulder: 100 * DEG, elbow: -140 * DEG, grip: 1 },   // OK kutusuna doğru
 };
 export const ARM_B = {
-  id: 'B', base: [3, 4],
-  // Başlangıç poz: Raf B'ye bakar
-  home: { yaw: Math.atan2(-(11 - 4), -15 - 3), shoulder: 60 * DEG, elbow: -90 * DEG, wrist: -60 * DEG, grip: 1 },
+  // Taban tampon ile Raf A'nın ortasında: ikisine de ~21.6 cm. Eski değer (3,4): Raf A'ya 30 cm, ulaşılamıyordu.
+  id: 'B', base: [-5, 3],
+  home: { yaw: Math.PI / 2, shoulder: 100 * DEG, elbow: -140 * DEG, grip: 1 },                           // -z'ye doğru (raflardan ve tampondan uzak)
+};
+
+// Kol görev noktaları (tcp = ped merkezi). Yaklaşma: hedefe radyal olarak approach kadar geriden yatay girilir.
+export const ARM_TASKS = {
+  approach: 2.4,                  // tepsi ve tampon için yatay yaklaşma mesafesi (cm): ped boyu (2.3) + pay (dirsek sınırı için kısa)
+  rackStandoff: 0.8,              // raf yaklaşması: rafın dışında bu kadar pay bırakılır (cm)
+  carryY: 15.5,                   // hedefin üstüne gelme yüksekliği (tcp): her şeyin üstünde
+  lift: 1.5,                      // tutma sonrası kaldırma (cm)
+  trayPick: { x: 19.2, z: -17, y: 2.2 },       // OK kutusu: ürün tampon çubuğuna dayalı (merkez y=1.5, ped +0.7 yukarıda)
+  bufferSpot: { x: 16, z: 1, y: 2.8 },         // tampon: ürün merkezi 2.4; ped 0.4 yukarıda (Kol B'nin bileği plaka kenarına değmesin)
+  releaseDrop: 0.2,               // bırakmada ürünün düşeceği yükseklik farkı (cm)
+  graspTol: { axis: 0.45, radial: 1.1, vertical: 0.9 },   // tutuş toleransları (cm): parmak ekseni, ped boyu, dikey
+  gripStallHalf: 1.0,             // kapanmada yarım açıklık bunun üstünde kalırsa ürün tutuldu sayılır (cm)
+  maxAlignDeg: 20,                // ürün ile tutucu yönü arasında izin verilen sapma (derece, 90'a göre mod); paralel tutucu kendisi hizalar
 };
 
 // ---------------------------------------------------------------- Depolama
+// Raf: merkez, boyut [genişlik, derinlik], rot (radyan, y ekseni etrafında; yerel -z yüzü öne bakar).
+// Raflar Kol B tabanının etrafında yay üzerinde ve tabana dönüktür (ön yüzleri tabana bakar): kol hep radyal yönde
+// girdiği için bilek rafın eksenine hizalı girer. Eski dizilim (üç düz raf yan yana, x -30..0) Raf B'yi Raf A'nın
+// önüne koyuyor ve Raf B/A'ya 39 derece eğik giriş gerektiriyordu (bilek ön dikmelere değiyordu).
+const faceBase = (c, base) => Math.atan2(-(base[0] - c[0]), -(base[1] - c[1]));
+const RACK_BASE = ARM_B.base;
 export const STORAGE = {
   racks: [
-    { id: 'A', x: [-30, -22], z: [8, 14] },
-    { id: 'B', x: [-19, -11], z: [8, 14] },
-    { id: 'C', x: [-8, 0],    z: [12, 18] },
+    { id: 'A', center: [-25, 9],   size: [8, 8],   rot: faceBase([-25, 9], RACK_BASE) },
+    { id: 'B', center: [-14, 15],   size: [7, 6],   rot: faceBase([-14, 15], RACK_BASE) },
+    { id: 'C', center: [-2, 16],    size: [8, 6],   rot: faceBase([-2, 16], RACK_BASE) },
   ],
   baseHeight: 0.8,
-  shelfTops: [1.5, 5, 8.5],      // raf tablası üst yüzü
+  shelfTops: [1.5, 6.5, 11.5],   // raf tablası üst yüzü (5 cm aralık: tutucu ve ürün 3.5 cm'ye sığmıyordu)
   shelfThickness: 0.5,
-  postSize: 0.6,
+  postSize: 0.5,
   backPanelThickness: 0.2,
   labelSize: [1.8, 0.7],
   productOffsetY: PRODUCT.size[1] / 2,   // ürün merkezi = tabla üstü + 1.2

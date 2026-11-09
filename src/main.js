@@ -1,6 +1,8 @@
 import * as THREE from 'three';
-import { ARM_A, ARM_B, CONVEYOR, DEMO_PRODUCTS, PRODUCT, PUSHER, TIMING, WEBCAM } from './config.js';
+import { ARM_A, ARM_B, CONVEYOR, DEMO_PRODUCTS, PRODUCT, PUSHER, STORAGE, TIMING, WEBCAM } from './config.js';
 import { YoloMock } from './mock/yolo.js';
+import { Esp32Depo } from './mock/esp32Depo.js';
+import { createArmPlant } from './scene/armPlant.js';
 import { EventBus } from './core/eventBus.js';
 import { Sim } from './core/sim.js';
 import { LineController, STATES } from './core/stateMachine.js';
@@ -46,7 +48,10 @@ function addStatic(x, y, z, opts) {
   scene.add(p);
   return p;
 }
-DEMO_PRODUCTS.rack.forEach(({ cell }) => { const c = parts.racks.cells[cell]; addStatic(c.x, c.y, c.z); });
+DEMO_PRODUCTS.rack.forEach(({ cell }) => {
+  const c = parts.racks.cells[cell];
+  addStatic(c.x, c.y, c.z).rotation.y = STORAGE.racks.find((r) => r.id === cell[0]).rot;   // raf eksenine hizalı
+});
 
 // ---- Çekirdek + fizik
 const sim = new Sim({ seed: 7 });
@@ -64,9 +69,23 @@ const hw = {
 physics.setPaddleX(parts.pusher.paddleX(PUSHER.restAngleDeg), true);
 physics.setGates(0, 0, true);
 const firmware = new Esp32Line({ sim, bus, hw });
+
+// ESP32 #2: kollar ve tampon sensörü. Kol fiziği (tutma/bırakma) armPlant'ta, görsel rig'de.
+const plants = { A: createArmPlant({ spec: ARM_A, physics }), B: createArmPlant({ spec: ARM_B, physics }) };
+const rigs = { A: parts.armA, B: parts.armB };
+const hwDepo = {
+  setArm: (id, q) => {
+    plants[id].setAngles(q); plants[id].setGrip(q.grip);
+    rigs[id].setAngles({ yaw: q.yaw, shoulder: q.shoulder, elbow: q.elbow, grip: q.grip, holdHalf: plants[id].held ? PRODUCT.size[0] / 2 : 0 });
+  },
+  gripHalf: (id) => plants[id].gripHalf(),
+  bufferOccupied: () => physics.bufferOccupied(),
+};
+const depo = new Esp32Depo({ sim, bus, hw: hwDepo });
 const vision = new YoloMock({ sim, camera: { snapshot: () => products.snapshot() } });
 const line = new LineController({ sim, bus, vision });
 sim.addSystem((dt) => firmware.step(dt));
+sim.addSystem((dt) => depo.step(dt));
 
 // Webcam görüntüsü: kafa konumundan IR noktasına bakan ikinci kamera (sağ alt pencere)
 const wv = WEBCAM.view;
@@ -110,6 +129,7 @@ const rollerR = CONVEYOR.roller.outerRadius;
 function runSteps(count) {
   for (let i = 0; i < count; i++) {
     sim.step(TIMING.fixedStep);
+    plants.A.step(); plants.B.step();
     physics.step(TIMING.fixedStep);
   }
   const simDt = count * TIMING.fixedStep;
@@ -150,7 +170,7 @@ requestAnimationFrame(frame);
 
 if (import.meta.env.DEV) {
   window.__sim = {
-    scene, camera, controls, parts, THREE, sim, bus, physics, line, firmware, products,
+    scene, camera, controls, parts, THREE, sim, bus, physics, line, firmware, depo, plants, products,
     setSpeed: (s) => { simSpeed = s; },
     // Tarayıcı arka plandayken doğrulama için: saniye kadar eşzamanlı ilerlet ve çiz (0.25 sn'lik dilimlerle)
     advance(seconds) {

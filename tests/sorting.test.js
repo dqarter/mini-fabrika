@@ -33,7 +33,11 @@ async function buildPlant({ seed = 5, defectRate = 0.5, accuracy = 1 } = {}) {
   bus.subscribe('fabrika/konveyor/durum', (p) => events.push(p));
   const run = (seconds) => {
     const n = Math.round(seconds / TIMING.fixedStep);
-    for (let i = 0; i < n; i++) { sim.step(TIMING.fixedStep); physics.step(TIMING.fixedStep); flow.update(TIMING.fixedStep); }
+    for (let i = 0; i < n; i++) {
+      sim.step(TIMING.fixedStep); physics.step(TIMING.fixedStep); flow.update(TIMING.fixedStep);
+      // Kol A yok: OK kutusundaki ürünü kısa süre sonra "alır" (dolu kutu rampayı tıkar, gerçekte Kol A boşaltır)
+      if (i % 120 === 0) for (const [rec, info] of [...flow.items]) if (info.bin === 'ok' && sim.time - info.binSince > 4) flow.remove(rec);
+    }
   };
   return { sim, bus, physics, flow, fw, line, events, run };
 }

@@ -62,28 +62,34 @@ export function createArm(scene, M, spec) {
   rbox(grip, [gripperBodyLen, 1.3, 2.6], M.servoBlue, [gripperBodyLen / 2, 0, 0], 0.12);
   const fingers = [-1, 1].map((s) => {
     const f = new THREE.Group();
-    f.position.set(gripperBodyLen, 0, s * A.fingers.openMax);
+    f.position.set(gripperBodyLen, 0, s * (A.fingers.openHalf + A.fingers.thickness / 2));
     rbox(f, [A.fingers.length, A.fingers.width, A.fingers.thickness], M.aluminum, [A.fingers.length / 2, 0, 0], 0.06);
     rbox(f, [A.fingers.length * 0.55, A.fingers.width * 0.8, 0.12], M.gripperPad, [A.fingers.length * 0.72, 0, -s * (A.fingers.thickness / 2 + 0.05)], 0.03);
     grip.add(f);
     return f;
   });
+  // tcp: ped merkezi (parmak uçlarından yarım ped boyu geride)
   const tcp = new THREE.Object3D();
-  tcp.position.set(A.gripperLength, 0, 0);
+  tcp.position.set(A.gripperLength - A.fingers.length / 2, 0, 0);
   grip.add(tcp);
 
   root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
 
-  const state = { yaw: 0, shoulder: 0, elbow: 0, wrist: 0, grip: 1 };
+  // yaw, shoulder, elbow: radyan. grip: 0 (kapalı) .. 1 (açık). holdHalf: tutulan ürünün yarım genişliği;
+  // parmaklar bunun altına kapanmaz (ürün parmakları durdurur).
+  const state = { yaw: 0, shoulder: 0, elbow: 0, grip: 1, holdHalf: 0 };
+  const halfOf = (g) => A.fingers.closedHalf + g * (A.fingers.openHalf - A.fingers.closedHalf);
   function setAngles(a = {}) {
     Object.assign(state, a);
     yawG.rotation.y = state.yaw;
     sh.rotation.z = state.shoulder;
     elbow.rotation.z = state.elbow;
-    wrist.rotation.z = state.wrist;
-    fingers.forEach((f, i) => { f.position.z = (i === 0 ? -1 : 1) * A.fingers.openMax * state.grip + (i === 0 ? -1 : 1) * A.fingers.thickness / 2; });
+    wrist.rotation.z = -(state.shoulder + state.elbow);        // paralel bağ: tutucu yatay kalır
+    const half = Math.max(halfOf(state.grip), state.holdHalf);
+    fingers.forEach((f, i) => { f.position.z = (i === 0 ? -1 : 1) * (half + A.fingers.thickness / 2); });
+    return half;
   }
   setAngles(spec.home);
 
-  return { root, yawG, tcp, state, setAngles, id: spec.id };
+  return { root, yawG, tcp, state, setAngles, halfOf, id: spec.id };
 }
