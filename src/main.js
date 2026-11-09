@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { ARM_A, ARM_B, CONVEYOR, DEMO_PRODUCTS, GATES, PUSHER, STORAGE, TIMING } from './config.js';
+import { ARM_A, ARM_B, CONVEYOR, DEMO_PRODUCTS, GATES, PRODUCT, PUSHER, STORAGE, TIMING, WEBCAM } from './config.js';
+import { YoloMock } from './mock/yolo.js';
 import { EventBus } from './core/eventBus.js';
 import { Sim } from './core/sim.js';
 import { LineController, STATES } from './core/stateMachine.js';
@@ -65,15 +66,41 @@ const hw = {
 };
 physics.setPaddleX(parts.pusher.paddleX(PUSHER.restAngleDeg), true);
 const firmware = new Esp32Line({ sim, bus, hw });
-const line = new LineController({ sim, bus });
+const vision = new YoloMock({ sim, camera: { snapshot: () => products.snapshot() } });
+const line = new LineController({ sim, bus, vision });
 sim.addSystem((dt) => firmware.step(dt));
+
+// Webcam görüntüsü: kafa konumundan IR noktasına bakan ikinci kamera (sağ alt pencere)
+const wv = WEBCAM.view;
+const inspectCam = new THREE.PerspectiveCamera(wv.fov, wv.size[0] / wv.size[1], wv.near, 300);
+{
+  const p = new THREE.Vector3(...WEBCAM.headPos), target = new THREE.Vector3(...WEBCAM.lookAt);
+  inspectCam.position.copy(p).add(target.clone().sub(p).normalize().multiplyScalar(wv.forward));
+  inspectCam.lookAt(target);
+}
 
 // IR ışığı: ışın kesikken LED yanar (görsel)
 const irLedMat = parts.sensors.irLed;
 
 let simSpeed = TIMING.simSpeed;
 const dash = createDashboard({
-  bus, line, sim,
+  bus, line, sim, defectRate: products.defectRate,
+  getBox: () => {
+    // Kamera noktasındaki ürünün 8 köşesini webcam kamerasına izdüşür, sınırlayıcı kutuyu al
+    const snap = products.snapshot();
+    const it = snap && products.items.get(snap.rec);
+    if (!it) return null;
+    it.mesh.updateWorldMatrix(true, false);
+    const [hx, hy, hz] = PRODUCT.size.map((v) => v / 2);
+    let x0 = 1, y0 = 1, x1 = 0, y1 = 0;
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) {
+      const p = new THREE.Vector3(sx * hx, sy * hy, sz * hz).applyMatrix4(it.mesh.matrixWorld).project(inspectCam);
+      const nx = (p.x + 1) / 2, ny = (1 - p.y) / 2;
+      x0 = Math.min(x0, nx); x1 = Math.max(x1, nx); y0 = Math.min(y0, ny); y1 = Math.max(y1, ny);
+    }
+    return { x0, y0, x1, y1 };
+  },
+  onDefectRate: (r) => products.setDefectRate(r),
   onStartStop: () => (line.state === STATES.DURDU ? line.start() : line.stop()),
   onSpeed: (s) => { simSpeed = s; },
 });
@@ -104,5 +131,13 @@ function frame(now) {
   dash.update();
   controls.update();
   renderer.render(scene, camera);
+  // Webcam penceresi (sağ alt)
+  const vx = innerWidth - wv.size[0] - wv.margin;
+  renderer.setScissorTest(true);
+  renderer.setViewport(vx, wv.margin, wv.size[0], wv.size[1]);
+  renderer.setScissor(vx, wv.margin, wv.size[0], wv.size[1]);
+  renderer.render(scene, inspectCam);
+  renderer.setScissorTest(false);
+  renderer.setViewport(0, 0, innerWidth, innerHeight);
 }
 requestAnimationFrame(frame);

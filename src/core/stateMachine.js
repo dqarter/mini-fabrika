@@ -1,22 +1,24 @@
-import { FIRMWARE, LINE } from '../config.js';
+import { FIRMWARE, INSPECTION, LINE } from '../config.js';
 
 // PC tarafı hat denetimi: ürün akışının durum makinesi.
 // Yalnızca olay veriyolu üzerinden konuşur (gerçek donanımla aynı konular).
-// Şimdiki kapsam (Aşama 2): besleme -> bant -> IR noktası -> denetim bekleme -> ilerleme.
+// Şimdiki kapsam (Aşama 3): besleme -> bant -> IR noktası -> kamera denetimi -> karar -> ilerleme.
 export const STATES = {
   DURDU: 'DURDU',               // hat kapalı
   BOS: 'BOS',                   // bant başı ve IR noktası boş, ürün bırakılabilir
   BESLENIYOR: 'BESLENIYOR',     // ürün bırakıldı, IR noktasına doğru ilerliyor
   IR_ALGILANDI: 'IR_ALGILANDI', // ürün ışını kesti, bant duruyor
-  DENETIM: 'DENETIM',           // bant durdu, kamera denetimi bekleniyor
-  ILERLIYOR: 'ILERLIYOR',       // denetim bitti, ürün bant sonuna gidiyor
+  DENETIM: 'DENETIM',           // bant durdu, kamera + YOLOv8 sonucu bekleniyor
+  ILERLIYOR: 'ILERLIYOR',       // karar verildi, ürün bant sonuna gidiyor
 };
 
 export class LineController {
-  constructor({ sim, bus }) {
-    this.sim = sim; this.bus = bus;
+  // vision: { inspect(cb) } (gerçekte YOLOv8; simülasyonda mock/yolo.js)
+  constructor({ sim, bus, vision }) {
+    this.sim = sim; this.bus = bus; this.vision = vision;
+    this.lastDecision = null;
+    this.counters = { birakilan: 0, ir: 0, denetlenen: 0, ok: 0, hatali: 0, yanlis: 0 };
     this.state = STATES.DURDU;
-    this.counters = { birakilan: 0, ir: 0, denetlenen: 0 };
     this._timers = [];
     bus.subscribe('fabrika/konveyor/durum', (p) => this._onConveyor(p));
   }
@@ -61,8 +63,7 @@ export class LineController {
       case 'bant_durdu':
         if (this.state === STATES.IR_ALGILANDI) {
           this._setState(STATES.DENETIM);
-          // Aşama 3'te burada kamera + YOLOv8 kararı beklenecek
-          this._later(LINE.inspectionTime, () => this._inspectionDone());
+          this.vision.inspect((res) => this._inspectionDone(res));
         }
         break;
       case 'ir_serbest':
@@ -75,9 +76,14 @@ export class LineController {
     }
   }
 
-  _inspectionDone() {
+  // YOLOv8 sonucu geldi: kararı yayınla, bandı yeniden başlat
+  _inspectionDone({ sonuc, guven, urun_id: urunId, gercek }) {
     if (this.state !== STATES.DENETIM) return;
     this.counters.denetlenen++;
+    if (sonuc === INSPECTION.labels.ok) this.counters.ok++; else this.counters.hatali++;
+    if (gercek && gercek !== sonuc) this.counters.yanlis++;     // yalnızca simülasyon istatistiği
+    this.lastDecision = { sonuc, guven, urun_id: urunId };
+    this._cmd('fabrika/konveyor/karar', { sonuc, guven, urun_id: urunId });
     this._cmd('fabrika/konveyor/komut', { komut: 'baslat' });
     this._setState(STATES.ILERLIYOR);
   }

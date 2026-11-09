@@ -23,6 +23,9 @@ export class Esp32Line {
     this._wasMoving = false;
     bus.subscribe('fabrika/konveyor/komut', (p) => this._onBeltCommand(p));
     bus.subscribe('fabrika/besleme/komut', (p) => this._onFeedCommand(p));
+    // PC'nin kararı: ürün bant sonuna gelince kapıları buna göre sürecek (Aşama 4)
+    this.decisions = [];
+    bus.subscribe('fabrika/konveyor/karar', (p) => this.decisions.push({ sonuc: p.sonuc, guven: p.guven, urun_id: p.urun_id }));
   }
 
   _send(topic, payload) {

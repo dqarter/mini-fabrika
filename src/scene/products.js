@@ -1,4 +1,4 @@
-import { CONVEYOR, FEED, LINE, PRODUCT } from '../config.js';
+import { CONVEYOR, FEED, INSPECTION, IR, LINE, PRODUCT } from '../config.js';
 import { createProduct } from './product.js';
 
 // Fizik gövdeleri ile görsel ürün modellerini eşler; magazini doldurur, sonu gelen/düşen ürünü kaldırır.
@@ -6,12 +6,16 @@ export function createProductManager({ scene, M, physics, sim }) {
   const items = new Map();     // fizik kaydı -> { mesh, endSince }
   const mg = FEED.magazine;
   let refillClock = 0;
+  let nextId = 1;
+  let defectRate = INSPECTION.defectRate;
 
-  function spawn(x, y, z, { defective = false, yaw = 0 } = {}) {
+  // defective verilmezse hatalı oranına göre rastgele belirlenir (üretimdeki gerçek durum)
+  function spawn(x, y, z, { defective, yaw = 0 } = {}) {
+    const bad = defective ?? sim.rng() < defectRate;
     const rec = physics.addProduct(x, y, z, { yaw });
-    const mesh = createProduct(M, { defective });
+    const mesh = createProduct(M, { defective: bad });
     scene.add(mesh);
-    items.set(rec, { mesh, endSince: null, defective });
+    items.set(rec, { mesh, endSince: null, defective: bad, id: nextId++ });
     return rec;
   }
 
@@ -39,10 +43,23 @@ export function createProductManager({ scene, M, physics, sim }) {
       spawn(mg.column.x, mg.refill.spawnY, mg.column.z);
   }
 
+  const beamX = (IR.x[0] + IR.x[1]) / 2;
   return {
     spawn,
     remove,
     items,
+    setDefectRate(r) { defectRate = Math.min(1, Math.max(0, r)); },
+    get defectRate() { return defectRate; },
+    // Kamera noktasındaki ürün (yoksa null): sahte YOLOv8'in "gördüğü" kare
+    snapshot() {
+      let best = null, bestD = INSPECTION.snapshotRadius;
+      for (const [rec, it] of items) {
+        const t = rec.body.translation();
+        const d = Math.hypot(t.x - beamX, t.z - CONVEYOR.lineZ);
+        if (d < bestD && t.y < CONVEYOR.beltTopY + PRODUCT.size[1]) { best = { id: it.id, defective: it.defective, rec }; bestD = d; }
+      }
+      return best;
+    },
     update(dt) {
       refillClock += dt;
       if (refillClock >= mg.refill.interval) { refillClock = 0; refill(); }

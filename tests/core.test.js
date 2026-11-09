@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BELT, CONVEYOR, IR, LINE, PRODUCT, PUSHER } from '../src/config.js';
+import { BELT, CONVEYOR, INSPECTION, IR, PRODUCT, PUSHER } from '../src/config.js';
+import { YoloMock } from '../src/mock/yolo.js';
 import { BeltMotor, Servo, crankSliderX } from '../src/core/actuators.js';
 import { EventBus } from '../src/core/eventBus.js';
 import { Sim, createRng } from '../src/core/sim.js';
@@ -78,7 +79,7 @@ describe('Eyleyiciler', () => {
 });
 
 // Basit 1B bant: fiziksiz referans model (donanım + durum makinesi testi için)
-function makeLine() {
+function makeLine({ defectEvery = 0, accuracy = INSPECTION.accuracy } = {}) {
   const sim = new Sim({ seed: 3 });
   const bus = new EventBus(sim);
   const world = { beltSpeed: 0, pusher: PUSHER.restAngleDeg, products: [] };
@@ -90,25 +91,37 @@ function makeLine() {
     setPusherAngle: (a) => { world.pusher = a; },
   };
   const fw = new Esp32Line({ sim, bus, hw });
-  const line = new LineController({ sim, bus });
+  const camera = {
+    snapshot: () => {
+      const p = world.products.find((q) => Math.abs(q.x - beamX) < INSPECTION.snapshotRadius);
+      return p ? { id: p.id, defective: p.defective } : null;
+    },
+  };
+  const vision = new YoloMock({ sim, camera });
+  vision.accuracy = accuracy;
+  const line = new LineController({ sim, bus, vision });
   sim.addSystem((dt) => {
     fw.step(dt);
     world.products.forEach((p) => { if (p.onBelt) p.x += world.beltSpeed * dt; });
   });
-  // Ürün bırakma: komut gelince ürünü bant başına koy
+  // Ürün bırakma: komut gelince ürünü bant başına koy (defectEvery'de bir hatalı)
+  let nextId = 1;
   bus.subscribe('fabrika/besleme/komut', ({ komut }) => {
-    if (komut === 'birak') world.products.push({ x: CONVEYOR.roller.xs[0] + 1, onBelt: true });
+    if (komut !== 'birak') return;
+    const id = nextId++;
+    world.products.push({ id, x: CONVEYOR.roller.xs[0] + 1, onBelt: true, defective: defectEvery > 0 && id % defectEvery === 0 });
   });
-  const events = [];
+  const events = [], decisions = [];
   bus.subscribe('fabrika/konveyor/durum', (p) => events.push({ t: sim.time, ...p }));
-  return { sim, bus, world, fw, line, events, beamX };
+  bus.subscribe('fabrika/konveyor/karar', (p) => decisions.push({ t: sim.time, ...p }));
+  return { sim, bus, world, fw, line, events, decisions, beamX };
 }
 
 describe('Hat durum makinesi + sahte ESP32', () => {
   it('ürün IR noktasında ortalanarak durur ve olaylar sırayla gelir', () => {
     const { sim, world, line, events, beamX } = makeLine();
     line.start();
-    run(sim, 5);
+    for (let t = 0; t < 10 && line.state !== STATES.DENETIM; t += DT) sim.step(DT);
     const names = events.map((e) => e.olay);
     expect(names).toContain('bant_basladi');
     expect(names.indexOf('urun_geldi')).toBeGreaterThan(-1);
@@ -119,10 +132,10 @@ describe('Hat durum makinesi + sahte ESP32', () => {
     expect(Math.abs(world.products[0].x - beamX)).toBeLessThan(0.3);
   });
 
-  it('denetim süresi sonunda bant yeniden başlar, ürün ışını terk edince yeni ürün bırakılır', () => {
+  it('karar verilince bant yeniden başlar, ürün ışını terk edince yeni ürün bırakılır', () => {
     const { sim, line, events, world } = makeLine();
     line.start();
-    run(sim, 5 + LINE.inspectionTime + 3);
+    run(sim, 5 + INSPECTION.captureTime + INSPECTION.inferenceTime[1] + 3);
     const names = events.map((e) => e.olay);
     expect(names).toContain('ir_serbest');
     expect(line.counters.birakilan).toBeGreaterThanOrEqual(2);
@@ -137,6 +150,45 @@ describe('Hat durum makinesi + sahte ESP32', () => {
     blocked = true; run(sim, (IR.debounceMs / 1000) / 2); blocked = false;
     run(sim, 0.2);
     expect(events.find((e) => e.olay === 'urun_geldi')).toBeUndefined();
+  });
+
+  it('YOLO kararı fabrika/konveyor/karar konusuna sonuç ve güven skoruyla yayınlanır', () => {
+    const { sim, line, decisions, fw } = makeLine({ defectEvery: 2, accuracy: 1 });
+    line.start();
+    run(sim, 40);
+    expect(decisions.length).toBeGreaterThanOrEqual(4);
+    decisions.forEach((d) => {
+      expect([INSPECTION.labels.ok, INSPECTION.labels.bad]).toContain(d.sonuc);
+      expect(d.guven).toBeGreaterThanOrEqual(INSPECTION.confidence.correct[0]);
+      expect(d.guven).toBeLessThanOrEqual(INSPECTION.confidence.correct[1]);
+    });
+    // Doğruluk %100: 1., 3. ürün OK; 2., 4. ürün HATALI
+    expect(decisions.slice(0, 4).map((d) => d.sonuc)).toEqual(['OK', 'HATALI', 'OK', 'HATALI']);
+    // ESP32 kararları kapı için kuyruğa alır
+    expect(fw.decisions.length).toBeGreaterThanOrEqual(decisions.length - 1);
+  });
+
+  it('düşük doğrulukta bir kısım ürün yanlış sınıflanır ve güveni düşük olur', () => {
+    const { sim, line, decisions } = makeLine({ defectEvery: 2, accuracy: 0.6 });
+    line.start();
+    run(sim, 160);
+    expect(decisions.length).toBeGreaterThan(20);
+    expect(line.counters.yanlis).toBeGreaterThan(0);
+    expect(line.counters.yanlis).toBeLessThan(decisions.length);
+    expect(line.counters.ok + line.counters.hatali).toBe(line.counters.denetlenen);
+    const lowConf = decisions.filter((d) => d.guven < INSPECTION.confidence.correct[0]);
+    expect(lowConf.length).toBe(line.counters.yanlis);
+  });
+
+  it('kamera noktasında ürün yoksa yeniden dener, sonunda güvenli tarafa (HATALI) karar verir', () => {
+    const { sim, bus, decisions } = makeLine();
+    const vision = new YoloMock({ sim, camera: { snapshot: () => null } });
+    let res = null;
+    vision.inspect((r) => { res = r; });
+    run(sim, 3);
+    expect(res).toEqual({ sonuc: INSPECTION.labels.bad, guven: 0, urun_id: null, gercek: null });
+    expect(decisions.length).toBe(0);
+    void bus;
   });
 
   it('durdur komutu hattı kapatır', () => {

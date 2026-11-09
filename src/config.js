@@ -216,10 +216,23 @@ export const FIRMWARE = {
   irNoise: 0,                                   // ışın okuma hatası olasılığı (0 = hatasız)
 };
 
+// Sahte YOLOv8 denetimi (gerçek model yerine). Ürünün gerçek durumu üretimde belirlenir,
+// "model" bunu doğruluk oranıyla görür; yanılırsa güven skoru düşük olur.
+export const INSPECTION = {
+  defectRate: 0.25,             // yeni ürünün hatalı olma olasılığı (panelden ayarlanır)
+  accuracy: 0.95,               // modelin doğru sınıflama olasılığı
+  captureTime: 0.25,            // kare yakalama (s)
+  inferenceTime: [0.08, 0.25],  // çıkarım süresi aralığı (s)
+  confidence: { correct: [0.82, 0.99], wrong: [0.5, 0.74] },
+  retries: 2,                   // kamerada ürün görülmezse yeniden deneme sayısı
+  retryDelay: 0.3,              // yeniden deneme bekleme (s)
+  snapshotRadius: 2.5,          // kamera noktasına bu kadar yakın ürün "görünür" (cm)
+  labels: { ok: 'OK', bad: 'HATALI' },
+};
+
 // PC tarafı hat denetimi (durum makinesi)
 export const LINE = {
   feedGap: 0.5,                 // bant başı boşaldıktan sonra yeni ürün bırakma gecikmesi (s)
-  inspectionTime: 1.5,          // kamera denetimi için bekleme (Aşama 3'te YOLO ile değişecek) (s)
   endStop: { x: [15, 16.5], z: [-19, -15], y: [3, 6.5] },   // geçici: kapılar gelene kadar bant sonu durdurucu
   removeAfter: 4,               // geçici: bant sonuna ulaşan ürün kaç sn sonra alınır (s)
 };
@@ -231,6 +244,8 @@ export const WEBCAM = {
   poleRadius: 0.4,
   poleTop: [5, 7.5, -22.5],
   lookAt: [-1.5, 3.6, -17],   // IR noktasına (kamera noktası) eğik bakar
+  // Webcam görüntüsü penceresi (sağ alt köşe)
+  view: { fov: 36, near: 0.5, forward: 1.1, size: [300, 225], margin: 12 },
   lensRadius: 0.55,
 };
 
