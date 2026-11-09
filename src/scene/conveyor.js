@@ -76,8 +76,8 @@ export function createConveyor(scene, M) {
 
   // Yan kılavuzlar: ürünün bant dışına kaymasını önler (fizik gövdesi config ile aynı)
   const gd = BELT.guide;
-  [[C.beltZ[0] - gd.thickness, C.beltZ[0]], [C.beltZ[1], C.beltZ[1] + gd.thickness]].forEach((z) =>
-    range(scene, { x: gd.xs, z, y: [C.rails.y[1], C.beltTopY + gd.height] }, M.aluminum, 0.05));
+  gd.segments.forEach((xs) => [[C.beltZ[0] - gd.thickness, C.beltZ[0]], [C.beltZ[1], C.beltZ[1] + gd.thickness]].forEach((z) =>
+    range(scene, { x: xs, z, y: [C.rails.y[1], C.beltTopY + gd.height] }, M.aluminum, 0.05)));
 
   // Ray üst vidaları
   for (let x = rx0 + 3; x < rx1; x += 8) {

@@ -89,6 +89,7 @@ function makeLine({ defectEvery = 0, accuracy = INSPECTION.accuracy } = {}) {
     irBlocked: () => world.products.some((p) => Math.abs(p.x - beamX) < half),
     setBelt: (v) => { world.beltSpeed = v; },
     setPusherAngle: (a) => { world.pusher = a; },
+    setGates: (ok, bad) => { world.gates = { ok, bad }; },
   };
   const fw = new Esp32Line({ sim, bus, hw });
   const camera = {
@@ -153,7 +154,7 @@ describe('Hat durum makinesi + sahte ESP32', () => {
   });
 
   it('YOLO kararı fabrika/konveyor/karar konusuna sonuç ve güven skoruyla yayınlanır', () => {
-    const { sim, line, decisions, fw } = makeLine({ defectEvery: 2, accuracy: 1 });
+    const { sim, line, decisions, events, fw } = makeLine({ defectEvery: 2, accuracy: 1 });
     line.start();
     run(sim, 40);
     expect(decisions.length).toBeGreaterThanOrEqual(4);
@@ -164,8 +165,11 @@ describe('Hat durum makinesi + sahte ESP32', () => {
     });
     // Doğruluk %100: 1., 3. ürün OK; 2., 4. ürün HATALI
     expect(decisions.slice(0, 4).map((d) => d.sonuc)).toEqual(['OK', 'HATALI', 'OK', 'HATALI']);
-    // ESP32 kararları kapı için kuyruğa alır
-    expect(fw.decisions.length).toBeGreaterThanOrEqual(decisions.length - 1);
+    // ESP32 her kararı bir ize bağlar ve ürün ayrılınca hedefiyle bildirir
+    const routed = events.filter((e) => e.olay === 'urun_yonlendirildi');
+    expect(routed.length).toBeGreaterThanOrEqual(decisions.length - 2);
+    routed.forEach((e) => expect(e.hedef).toBe(e.sonuc === INSPECTION.labels.ok ? 'ok_kutusu' : 'hatali_kutusu'));
+    void fw;
   });
 
   it('düşük doğrulukta bir kısım ürün yanlış sınıflanır ve güveni düşük olur', () => {

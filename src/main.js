@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ARM_A, ARM_B, CONVEYOR, DEMO_PRODUCTS, GATES, PRODUCT, PUSHER, STORAGE, TIMING, WEBCAM } from './config.js';
+import { ARM_A, ARM_B, CONVEYOR, DEMO_PRODUCTS, PRODUCT, PUSHER, TIMING, WEBCAM } from './config.js';
 import { YoloMock } from './mock/yolo.js';
 import { EventBus } from './core/eventBus.js';
 import { Sim } from './core/sim.js';
@@ -47,10 +47,6 @@ function addStatic(x, y, z, opts) {
   return p;
 }
 DEMO_PRODUCTS.rack.forEach(({ cell }) => { const c = parts.racks.cells[cell]; addStatic(c.x, c.y, c.z); });
-DEMO_PRODUCTS.badBin.forEach(({ x, z, rotY }) => {
-  const b = GATES.badBox;
-  addStatic(x, b.y[0] + b.wall + STORAGE.productOffsetY, z, { defective: true }).rotation.y = rotY;
-});
 
 // ---- Çekirdek + fizik
 const sim = new Sim({ seed: 7 });
@@ -63,8 +59,10 @@ const hw = {
   irBlocked: () => physics.irBlocked(),
   setBelt: (v) => { beltNow = v; physics.setBeltSpeed(v); },
   setPusherAngle: (deg) => physics.setPaddleX(parts.pusher.setAngle(deg)),
+  setGates: (okFrac, badFrac) => { physics.setGates(okFrac, badFrac); parts.gates.setGates(okFrac, badFrac); },
 };
 physics.setPaddleX(parts.pusher.paddleX(PUSHER.restAngleDeg), true);
+physics.setGates(0, 0, true);
 const firmware = new Esp32Line({ sim, bus, hw });
 const vision = new YoloMock({ sim, camera: { snapshot: () => products.snapshot() } });
 const line = new LineController({ sim, bus, vision });
@@ -84,17 +82,17 @@ const irLedMat = parts.sensors.irLed;
 
 let simSpeed = TIMING.simSpeed;
 const dash = createDashboard({
-  bus, line, sim, defectRate: products.defectRate,
+  bus, line, sim, defectRate: products.defectRate, binStats: products.stats, wrongBin: products.wrongBin,
   getBox: () => {
     // Kamera noktasındaki ürünün 8 köşesini webcam kamerasına izdüşür, sınırlayıcı kutuyu al
     const snap = products.snapshot();
-    const it = snap && products.items.get(snap.rec);
-    if (!it) return null;
-    it.mesh.updateWorldMatrix(true, false);
+    const mesh = snap && products.meshOf(snap.rec);
+    if (!mesh) return null;
+    mesh.updateWorldMatrix(true, false);
     const [hx, hy, hz] = PRODUCT.size.map((v) => v / 2);
     let x0 = 1, y0 = 1, x1 = 0, y1 = 0;
     for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) {
-      const p = new THREE.Vector3(sx * hx, sy * hy, sz * hz).applyMatrix4(it.mesh.matrixWorld).project(inspectCam);
+      const p = new THREE.Vector3(sx * hx, sy * hy, sz * hz).applyMatrix4(mesh.matrixWorld).project(inspectCam);
       const nx = (p.x + 1) / 2, ny = (1 - p.y) / 2;
       x0 = Math.min(x0, nx); x1 = Math.max(x1, nx); y0 = Math.min(y0, ny); y1 = Math.max(y1, ny);
     }
@@ -105,29 +103,25 @@ const dash = createDashboard({
   onSpeed: (s) => { simSpeed = s; },
 });
 
-if (import.meta.env.DEV) window.__sim = { scene, camera, controls, parts, THREE, sim, bus, physics, line, firmware, products, setSpeed: (s) => { simSpeed = s; } };
-
 // ---- Ana döngü: sabit adımlı simülasyon
 const rollerR = CONVEYOR.roller.outerRadius;
-let acc = 0, last = performance.now();
-function frame(now) {
-  requestAnimationFrame(frame);
-  acc += Math.min((now - last) / 1000, 0.1) * simSpeed;
-  last = now;
-  let n = 0, simDt = 0;
-  while (acc >= TIMING.fixedStep && n < TIMING.maxStepsPerFrame * Math.max(1, simSpeed)) {
+
+// count adım ilerlet, görselleri senkronla (render hariç)
+function runSteps(count) {
+  for (let i = 0; i < count; i++) {
     sim.step(TIMING.fixedStep);
     physics.step(TIMING.fixedStep);
-    acc -= TIMING.fixedStep; simDt += TIMING.fixedStep; n++;
   }
-  if (n >= TIMING.maxStepsPerFrame * Math.max(1, simSpeed)) acc = 0;
-
+  const simDt = count * TIMING.fixedStep;
   products.update(simDt);
   // Bant dokusu ve makaralar bant hızıyla döner
   const travel = beltNow * simDt;
   parts.conveyor.beltTexture.offset.x -= travel / 36;
   parts.conveyor.rollers.forEach((r) => { r.rotation.z -= travel / rollerR; });
   irLedMat.userData.set(firmware.irState);
+}
+
+function render() {
   dash.update();
   controls.update();
   renderer.render(scene, camera);
@@ -140,4 +134,30 @@ function frame(now) {
   renderer.setScissorTest(false);
   renderer.setViewport(0, 0, innerWidth, innerHeight);
 }
+
+let acc = 0, last = performance.now();
+function frame(now) {
+  requestAnimationFrame(frame);
+  acc += Math.min((now - last) / 1000, 0.1) * simSpeed;
+  last = now;
+  const maxSteps = TIMING.maxStepsPerFrame * Math.max(1, simSpeed);
+  const count = Math.min(Math.floor(acc / TIMING.fixedStep), maxSteps);
+  acc = count === maxSteps ? 0 : acc - count * TIMING.fixedStep;   // geride kalınırsa sarkmayı at
+  runSteps(count);
+  render();
+}
 requestAnimationFrame(frame);
+
+if (import.meta.env.DEV) {
+  window.__sim = {
+    scene, camera, controls, parts, THREE, sim, bus, physics, line, firmware, products,
+    setSpeed: (s) => { simSpeed = s; },
+    // Tarayıcı arka plandayken doğrulama için: saniye kadar eşzamanlı ilerlet ve çiz (0.25 sn'lik dilimlerle)
+    advance(seconds) {
+      const chunk = Math.round(0.25 / TIMING.fixedStep);
+      let left = Math.round(seconds / TIMING.fixedStep);
+      while (left > 0) { const n = Math.min(chunk, left); runSteps(n); left -= n; }
+      render();
+    },
+  };
+}

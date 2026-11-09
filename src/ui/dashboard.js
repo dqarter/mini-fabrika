@@ -3,7 +3,7 @@ import { INSPECTION, TIMING, WEBCAM } from '../config.js';
 // Geçici durum göstergesi (Aşama 9'da tam panele dönüşecek): hat durumu, sayaçlar, son mesajlar,
 // hız, hatalı oranı kaydırıcısı ve webcam penceresi üstündeki YOLO kutusu
 // getBox(): ürünün webcam görüntüsündeki kutusu, normalize {x0,y0,x1,y1} (0..1) ya da null
-export function createDashboard({ bus, line, sim, defectRate, getBox, onStartStop, onSpeed, onDefectRate }) {
+export function createDashboard({ bus, line, sim, defectRate, binStats, wrongBin, getBox, onStartStop, onSpeed, onDefectRate }) {
   let boxVisible = false;
   const el = document.createElement('div');
   el.id = 'dash';
@@ -11,6 +11,7 @@ export function createDashboard({ bus, line, sim, defectRate, getBox, onStartSto
     <div class="row"><b>Hat:</b> <span id="d-state"></span> <button id="d-toggle">Başlat</button></div>
     <div class="row">Süre <span id="d-time"></span> · Bırakılan <span id="d-feed">0</span> · Denetlenen <span id="d-insp">0</span></div>
     <div class="row">OK <span id="d-ok">0</span> · HATALI <span id="d-bad">0</span> · Yanılan <span id="d-wrong">0</span></div>
+    <div class="row">Kutuya giren: OK <span id="d-binok">0</span> · HATALI <span id="d-binbad">0</span> · Yanlış kutu <span id="d-binwrong">0</span></div>
     <div class="row">Hatalı oranı <input id="d-rate" type="range" min="0" max="100" step="5" value="${Math.round(defectRate * 100)}"> <span id="d-rate-v"></span></div>
     <div class="row" id="d-speeds"></div>
     <div id="d-log"></div>`;
@@ -72,6 +73,9 @@ export function createDashboard({ bus, line, sim, defectRate, getBox, onStartSto
         box.style.display = 'block';
         Object.assign(box.style, { left: `${r.x0 * 100}%`, top: `${r.y0 * 100}%`, width: `${(r.x1 - r.x0) * 100}%`, height: `${(r.y1 - r.y0) * 100}%` });
       } else box.style.display = 'none';
+      el.querySelector('#d-binok').textContent = binStats.ok;
+      el.querySelector('#d-binbad').textContent = binStats.hatali;
+      el.querySelector('#d-binwrong').textContent = wrongBin.count;
       el.querySelector('#d-ok').textContent = line.counters.ok;
       el.querySelector('#d-bad').textContent = line.counters.hatali;
       el.querySelector('#d-wrong').textContent = line.counters.yanlis;

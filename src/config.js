@@ -127,7 +127,8 @@ export const BELT = {
   nominalSpeed: 6,           // cm/s (PWM %100)
   accelTime: 0.25,           // 0'dan nominal hıza (s)
   speedSteps: { yavas: 0.5, normal: 1, hizli: 1.5 },
-  guide: { height: 1.2, thickness: 0.3, xs: [-24.5, 12.5] },   // yan kılavuzlar (rayın üstünde)
+  // Yan kılavuzlar (rayın üstünde). segments: kılavuz parçaları; aralarındaki boşluk hatalı itici içindir.
+  guide: { height: 1.2, thickness: 0.3, segments: [[-24.5, 7.8], [11.4, 12.5]] },
 };
 
 // ---------------------------------------------------------------- Konveyör
@@ -207,6 +208,7 @@ export const IR = {
   // ortalı olur; bu yoldan filtre gecikmesi ve yavaşlama mesafesi düşülür (ESP32 yazılımında kalibrasyon).
   stopDelay: (PRODUCT.size[0] / 2 - BELT.nominalSpeed * (0.02 + BELT.accelTime / 2)) / BELT.nominalSpeed,
   beamHalfWidth: 0.15,                          // ışın kalınlığı (cm)
+  mergeRadius: 3.5,                             // bu mesafedeki mevcut iz aynı ürün sayılır (cm, ~ürün boyu)
 };
 
 // Sahte ESP32 yazılımları ve ağ
@@ -233,8 +235,37 @@ export const INSPECTION = {
 // PC tarafı hat denetimi (durum makinesi)
 export const LINE = {
   feedGap: 0.5,                 // bant başı boşaldıktan sonra yeni ürün bırakma gecikmesi (s)
-  endStop: { x: [15, 16.5], z: [-19, -15], y: [3, 6.5] },   // geçici: kapılar gelene kadar bant sonu durdurucu
-  removeAfter: 4,               // geçici: bant sonuna ulaşan ürün kaç sn sonra alınır (s)
+};
+
+// Ayırma: OK kapısı (yeşil) bant sonunda z yönünde kayan durdurucudur; açılınca ürün çıkış rampasından
+// OK kutusuna kayar. Hatalı kapısı (kırmızı) bandın +z yanında, boşluktan z yönünde kayan itici kürektir;
+// hatalı ürünü bant kenarından rampaya, oradan hatalı kutusuna iter. Servo açısı (0..90) kayma oranına çevrilir.
+export const GATES = {
+  servoRateDegPerSec: 500, servoRangeDeg: 90,
+  ok: { x: [15, 16.5], y: [3, 6], closedZ: [-19.2, -14.8], openShift: 4.6, color: 'binGreen' },
+  bad: { x: [8, 11.2], y: [3, 5.4], restZ: [-19.9, -19.4], stroke: 4.9, color: 'binRed' },
+  // Rampalar kutu zeminine (y=0.3) kadar iner: ürün eğik takılı kalmasın
+  // topY bant yüzeyinden biraz aşağıdadır (ürün rampanın köşesine takılmasın, kenardan küçük basamakla düşsün)
+  okChute: { x: [15, 19.5], z: [-20, -14], topY: 2.85, bottomY: 0.3 },       // bant sonu -> OK kutusu
+  badChute: { x: [7.8, 11.4], z: [-15, -11], topY: 2.85, bottomY: 0.3 },     // bant kenarı -> hatalı kutusu
+  okBox:  { x: [17, 22], z: [-20, -14], y: [0, 3], wall: 0.3, label: 'OK' },
+  badBox: { x: [7, 12], z: [-14, -6], y: [0, 3], wall: 0.3, label: 'HATALI' },
+  servoSize: 1,                 // kapı mekanizması süs boyutları için ölçek
+};
+
+// ESP32 #1 ürün takibi: enkoder gibi bant yolu integre edilir (IR noktası x=IR ortası)
+export const SORTING = {
+  okOpenX: 11,                  // OK ürün bu konuma gelince kapı açılır (kapı açılma süresi payı)
+  okCloseX: 17.5,               // bu konumu geçince kapı kapanır
+  pushX: 9.6,                   // hatalı ürün merkezi: itici kürek ortası
+  retractAfter: 0.2,            // itme sonrası bekleme (s)
+  trackLossX: 22,               // bu konumu aşan izler silinir (kayıp ürün)
+};
+
+// Kutular: boşaltma (operatör) süreleri. OK kutusu Kol A gelene kadar geçici olarak boşaltılır.
+export const BINS = {
+  okEmptyAfter: 5,              // geçici (Aşama 5'te Kol A alacak) (s)
+  badEmptyAfter: 8,             // operatör hatalı kutusunu boşaltır (s)
 };
 
 export const WEBCAM = {
@@ -249,15 +280,6 @@ export const WEBCAM = {
   lensRadius: 0.55,
 };
 
-export const GATES = {
-  hingeX: 15.75,
-  panel: { thickness: 0.3, length: 2, height: 3, y0: 3 },
-  ok:  { x: [15, 16.5], z: [-19, -17],     pivotZ: -19,   closedAngle: 0, openAngle: Math.PI / 2 },
-  bad: { x: [15, 16.5], z: [-15.5, -13.5], pivotZ: -13.5, closedAngle: 0, openAngle: -Math.PI / 2 },
-  servoY: 6.4,
-  okBox:  { x: [17, 22], z: [-20, -16], y: [0, 3], wall: 0.3, label: 'OK' },
-  badBox: { x: [17, 22], z: [-14, -10], y: [0, 3], wall: 0.3, label: 'HATALI' },
-};
 
 export const ENERGY_FIRE = {
   body: { x: [22, 35], z: [-20, -4], y: [0, 5], wall: 0.5, radius: 0.4 },
@@ -337,5 +359,4 @@ export const SERVER = {
 // ---------------------------------------------------------------- Simülasyon örnekleri (Aşama 1)
 export const DEMO_PRODUCTS = {
   rack: [{ cell: 'A1' }, { cell: 'B2' }, { cell: 'C1' }],
-  badBin: [{ x: 19.5, z: -12, rotY: 0.4 }],
 };

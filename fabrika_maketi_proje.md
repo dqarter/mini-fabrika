@@ -123,10 +123,12 @@ Taban: x[-35, 35], z[-20, 20], kalınlık 1 cm (y: -1 ile 0).
 | Pres kafası | -14, -10 | -19, -15 | dinlenme 6.5-8.5, basma alt yüzü 5.4 | koyu, aşağı yukarı hareket (alt yüz 6.5 ile 5.4 arası). Eski değer y 3-6: ürünle çakışıyordu |
 | IR sensör direği | -2, -1 | -20, -14 | 3, 7 | üstte kırmızı led (r=0.6) |
 | Webcam | 4, 6 | -24, -22 | 7, 9 | direk: x 4.5-5.5, z -22.5 ile -18, y 2.5-7 |
-| OK kapısı | 15, 16.5 | -19, -17 | 3, 6 | yeşil, açılıp kapanır |
-| Hatalı kapısı | 15, 16.5 | -15.5, -13.5 | 3, 6 | kırmızı |
-| OK kutusu | 17, 22 | -20, -16 | 0, 3 | yeşil |
-| Hatalı kutusu | 17, 22 | -14, -10 | 0, 3 | kırmızı |
+| OK kapısı | 15, 16.5 | kapalı -19.2..-14.8, açık -14.6..-10.2 | 3, 6 | yeşil, bant sonu durdurucu; z yönünde 4.6 cm kayar (kremayer-pinyon, servo 0-90 derece). Eski değer z -19..-17: ürünü yarım durdurup tam yönlendiremiyordu |
+| Hatalı kapısı (itici) | 8, 11.2 | dinlenme -19.9..-19.4, itilmiş +4.9 cm | 3, 5.4 | kırmızı, bandın +z yanındaki kılavuz boşluğunda z yönünde kayan itici kürek (servo + kremayer-pinyon). Eski değer x 15-16.5, z -15.5..-13.5: bu konumdan hatalı kutusuna itmek mümkün değildi |
+| OK çıkış rampası | 15, 19.5 | -20, -14 | 0.3, 2.85 | çelik, bant sonundan OK kutusu zeminine kadar eğimli (yaklaşık 31 derece) |
+| Hatalı rampası | 7.8, 11.4 | -15, -11 | 0.3, 2.85 | çelik, bant kenarından hatalı kutusu zeminine kadar eğimli |
+| OK kutusu | 17, 22 | -20, -14 | 0, 3 | yeşil, -x tarafı açık (rampa içeri girer); Kol A buradan alır. Eski değer z -20..-16: ürün (z merkezi -17) kutuya sığmıyordu |
+| Hatalı kutusu | 7, 12 | -14, -6 | 0, 3 | kırmızı, -z tarafı açık (rampa içeri girer); elle boşaltılır. Eski değer x 17-22, z -14..-10: bant kenarından ulaşılamıyordu |
 | Enerji + yangın zemini | 22, 35 | -20, -4 | 0, 0.3 | kırmızı zemin |
 | Enerji + yangın gövdesi | 22, 35 | -20, -4 | 0, 5 | koyu kırmızı |
 | OLED kutusu | 24, 33 | -17, -14 | 5.4, 7.5 | siyah |
@@ -156,7 +158,7 @@ Taban: x[-35, 35], z[-20, 20], kalınlık 1 cm (y: -1 ile 0).
 - Ürün: besleme → bant → kamera → kapı → Kol A → tampon → Kol B → raf
 - Bant yüzeyi: hareket yönü +x
 - Pres kafası: dikeyde aşağı yukarı (alt yüz y 6.5 ile 5.4 arası)
-- Kapılar: z ekseninde açılıp kapanma (OK kapısı z -19..-17, Hatalı kapısı z -15.5..-13.5)
+- Kapılar: z ekseninde kayarak açılıp kapanma (OK kapısı 4.6 cm, hatalı küreği 4.9 cm kurs; bant kılavuzlarında x 7.8..11.4 aralığı hatalı küreği için boş bırakılır)
 - Kol A ve Kol B: 3 eklem açısı (taban dönüşü, omuz, dirsek) + tutucu
 - Fan: sürekli dönme
 - Alarm LED: yangın durumunda yanıp sönme
