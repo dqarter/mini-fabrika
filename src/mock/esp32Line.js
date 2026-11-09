@@ -29,11 +29,20 @@ export class Esp32Line {
     this._pushing = false;
     this._stopTimer = null;
     this._announceStop = false;
+    this._gateHoldUntil = 0;
     this.tracks = [];                 // { x, sonuc, urunId, durum }
     this._beamX = (IR.x[0] + IR.x[1]) / 2;
     bus.subscribe('fabrika/konveyor/komut', (p) => this._onBeltCommand(p));
     bus.subscribe('fabrika/besleme/komut', (p) => this._onFeedCommand(p));
     bus.subscribe('fabrika/konveyor/karar', (p) => this._onDecision(p));
+    // Kol A ürünü OK çıkış bandından aldı: kanat artık süpürebilir, kısa süre sonra kapanır (ürün kalkarken değmesin)
+    this._trayOccupied = false;
+    bus.subscribe('fabrika/depo/durum', (p) => {
+      if (p.kaynak === 'esp32-2' && p.kol === 'A' && p.asama === 'alindi') {
+        this._trayOccupied = false;
+        this._gateHoldUntil = this.sim.time + SORTING.gateCloseDelay;
+      }
+    });
   }
 
   _send(topic, payload) {
@@ -153,9 +162,15 @@ export class Esp32Line {
 
     // OK kapısı: açılma bölgesindeki OK ürün varken açık, aksi halde kapalı
     const okInZone = this.tracks.some((t) => t.sonuc === INSPECTION.labels.ok && t.x >= SORTING.okOpenX && t.x <= SORTING.okCloseX);
-    this.okServo.setTarget(okInZone ? GATES.servoRangeDeg : 0);
+    // Kanat açık kalır: OK ürün geçerken, ürün çıkış bandında Kol A'yı beklerken ve alındıktan sonra kısa süre.
+    // (Kanat çıkış bandı şeridini süpürdüğü için ürün varken kapanmamalı.)
+    const holdOpen = this._trayOccupied || this.sim.time < this._gateHoldUntil;
+    this.okServo.setTarget(okInZone || holdOpen ? GATES.servoRangeDeg : 0);
     for (const t of [...this.tracks]) {
-      if (t.sonuc === INSPECTION.labels.ok && t.x > SORTING.okCloseX) this._done(t, 'ok_kutusu');
+      if (t.sonuc === INSPECTION.labels.ok && t.x > SORTING.okCloseX) {
+        this._trayOccupied = true;                               // ürün çıkış bandında; Kol A alana kadar kanat açık
+        this._done(t, 'ok_kutusu');
+      }
       else if (t.x > SORTING.trackLossX) this._done(t, 'kayip');
     }
   }

@@ -3,7 +3,7 @@ import { INSPECTION, TIMING, WEBCAM } from '../config.js';
 // Geçici durum göstergesi (Aşama 9'da tam panele dönüşecek): hat durumu, sayaçlar, son mesajlar,
 // hız, hatalı oranı kaydırıcısı ve webcam penceresi üstündeki YOLO kutusu
 // getBox(): ürünün webcam görüntüsündeki kutusu, normalize {x0,y0,x1,y1} (0..1) ya da null
-export function createDashboard({ bus, line, sim, defectRate, binStats, wrongBin, getBox, onStartStop, onSpeed, onDefectRate }) {
+export function createDashboard({ bus, line, sim, defectRate, binStats, wrongBin, getStorage, getBox, onStartStop, onSpeed, onDefectRate }) {
   let boxVisible = false;
   const el = document.createElement('div');
   el.id = 'dash';
@@ -12,6 +12,8 @@ export function createDashboard({ bus, line, sim, defectRate, binStats, wrongBin
     <div class="row">Süre <span id="d-time"></span> · Bırakılan <span id="d-feed">0</span> · Denetlenen <span id="d-insp">0</span></div>
     <div class="row">OK <span id="d-ok">0</span> · HATALI <span id="d-bad">0</span> · Yanılan <span id="d-wrong">0</span></div>
     <div class="row">Kutuya giren: OK <span id="d-binok">0</span> · HATALI <span id="d-binbad">0</span> · Yanlış kutu <span id="d-binwrong">0</span></div>
+    <div class="row">Depo <span id="d-stored">0</span>/9 · Tepsi <span id="d-tray">0</span> · Tampon <span id="d-buf">boş</span> · Kol A <span id="d-armA">boşta</span> · Kol B <span id="d-armB">boşta</span></div>
+    <div class="row" id="d-racks"></div>
     <div class="row">Hatalı oranı <input id="d-rate" type="range" min="0" max="100" step="5" value="${Math.round(defectRate * 100)}"> <span id="d-rate-v"></span></div>
     <div class="row" id="d-speeds"></div>
     <div id="d-log"></div>`;
@@ -73,6 +75,15 @@ export function createDashboard({ bus, line, sim, defectRate, binStats, wrongBin
         box.style.display = 'block';
         Object.assign(box.style, { left: `${r.x0 * 100}%`, top: `${r.y0 * 100}%`, width: `${(r.x1 - r.x0) * 100}%`, height: `${(r.y1 - r.y0) * 100}%` });
       } else box.style.display = 'none';
+      const st = getStorage();
+      const armText = (k) => (st.waiting[k] ? 'bekliyor (kilit)' : st.arms[k] ? 'meşgul' : 'boşta');
+      el.querySelector('#d-stored').textContent = st.stored;
+      el.querySelector('#d-tray').textContent = st.tray.length;
+      el.querySelector('#d-buf').textContent = st.bufferFull ? 'dolu' : 'boş';
+      el.querySelector('#d-armA').textContent = armText('A');
+      el.querySelector('#d-armB').textContent = armText('B');
+      el.querySelector('#d-racks').textContent = Object.entries(st.racks).map(([c, v]) => `${c}${v === null ? '□' : '■'}`).join(' ')
+        + (st.fault ? `  ARIZA: kol ${st.fault.kol} ${st.fault.neden}` : st.full ? '  DEPO DOLU' : '');
       el.querySelector('#d-binok').textContent = binStats.ok;
       el.querySelector('#d-binbad').textContent = binStats.hatali;
       el.querySelector('#d-binwrong').textContent = wrongBin.count;

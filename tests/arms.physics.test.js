@@ -48,7 +48,7 @@ describe('Kol A: OK kutusundan tampona', () => {
   beforeAll(async () => {
     w = await buildArms();
     const tp = ARM_TASKS.trayPick;
-    rec = w.flow.spawn(tp.x, 1.5, tp.z, { defective: false });   // tepside tampon çubuğuna dayalı ürün
+    rec = w.flow.spawn(tp.x, tp.y - 0.7, tp.z, { defective: false });   // tepside tampon çubuğuna dayalı ürün
     w.run(1);                                                     // yerleşsin
     w.bus.publish('fabrika/depo/komut', { kol: 'A', hedef: 'tampon' });
     result = w.runUntilDone('A');
@@ -85,7 +85,7 @@ describe('Zincir: tepsi -> Kol A -> tampon -> Kol B -> raf (gerçek yön ve konu
     it(`tepsideki ürün ${cell} hücresine taşınır`, async () => {
       const w = await buildArms();
       const tp = ARM_TASKS.trayPick;
-      const rec = w.flow.spawn(tp.x, 1.5, tp.z, { defective: false });
+      const rec = w.flow.spawn(tp.x, tp.y - 0.7, tp.z, { defective: false });
       w.run(1);
       w.bus.publish('fabrika/depo/komut', { kol: 'A', hedef: 'tampon' });
       expect((w.runUntilDone('A'))?.durum).toBe('tamam');

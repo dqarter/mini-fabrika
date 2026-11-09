@@ -23,13 +23,16 @@ export async function createPhysics() {
 
   // ---- Sabit ortam
   // minRule: sürtünmeyi birleştirirken en küçüğü al (bant yüzeyi için sıfır sürtünme gerekir)
-  function staticBox({ x, z, y }, friction = PHYSICS.steel.friction, minRule = false) {
+  // rule: 'min' | 'max' (varsayılan ortalama)
+  function staticBox({ x, z, y }, friction = PHYSICS.steel.friction, rule = null) {
     const body = world.createRigidBody(RAPIER.RigidBodyDesc.fixed()
       .setTranslation(mid(x), mid(y), mid(z)));
     const desc = RAPIER.ColliderDesc.cuboid((x[1] - x[0]) / 2, (y[1] - y[0]) / 2, (z[1] - z[0]) / 2)
       .setFriction(friction)
       .setCollisionGroups(groups(G.ENV, G.PRODUCT));
-    if (minRule) desc.setFrictionCombineRule(RAPIER.CoefficientCombineRule.Min);
+    const r = rule === true ? 'min' : rule;
+    if (r === 'min') desc.setFrictionCombineRule(RAPIER.CoefficientCombineRule.Min);
+    if (r === 'max') desc.setFrictionCombineRule(RAPIER.CoefficientCombineRule.Max);
     world.createCollider(desc, body);
     return body;
   }
@@ -44,7 +47,8 @@ export async function createPhysics() {
 
   staticBox({ x: WORLD.x, z: WORLD.z, y: WORLD.y }, PHYSICS.board.friction);
   // Bant yüzeyi: sürtünme sıfır; bant sürüşünü aşağıdaki kuvvet modeli yapar
-  staticBox({ x: CONVEYOR.x, z: CONVEYOR.beltZ, y: [CONVEYOR.rails.y[1], CONVEYOR.beltTopY] }, 0, true);
+  // Ana bant ile OK çıkış bandı tek sürekli kutudur: iki ayrı kutunun birleşim köşesi ürünü "hayalet çarpışmayla" durduruyordu.
+  staticBox({ x: [CONVEYOR.x[0], GATES.outConveyor.x[1]], z: CONVEYOR.beltZ, y: [CONVEYOR.rails.y[1], CONVEYOR.beltTopY] }, 0, true);
 
   // Magazin kaidesi, rampa, duvarlar, arka tutucu
   const mg = FEED.magazine, w = mg.wall;
@@ -63,15 +67,12 @@ export async function createPhysics() {
     staticBox({ x: xs, z: [CONVEYOR.beltZ[1], CONVEYOR.beltZ[1] + g.thickness], y: [CONVEYOR.beltTopY, CONVEYOR.beltTopY + g.height] });
   }
 
-  // OK çıkış rampası ve OK kutusu (-x tarafı açık: rampa içeri girer)
-  chute(GATES.okChute, 'x');
-  const ob = GATES.okBox, ow = ob.wall;
-  staticBox({ x: ob.x, z: ob.z, y: [0, ow] });
-  staticBox({ x: [ob.x[1] - ow, ob.x[1]], z: ob.z, y: ob.y });
-  staticBox({ x: ob.x, z: [ob.z[0], ob.z[0] + ow], y: ob.y });
-  if (!ob.open.includes('+z')) staticBox({ x: ob.x, z: [ob.z[1] - ow, ob.z[1]], y: ob.y });
-  else staticBox({ x: ob.x, z: [ob.z[1] - ow, ob.z[1]], y: [0, ob.lip] });          // alçak dudak
-  staticBox({ x: ob.catch.x, z: ob.z, y: ob.catch.y });         // tampon çubuğu: ürünü tutuş mesafesinde durdurur
+  // OK çıkış bandı (ana bandın devamı; sürtünme sıfır, sürüş kuvvet modeliyle), kılavuzları, tampon çubuğu, arka duvar
+  const oc = GATES.outConveyor, ob = GATES.okBox;
+  staticBox({ x: oc.x, z: [oc.z[0] - oc.guideThickness, oc.z[0]], y: [oc.topY, oc.topY + BELT.guide.height] });   // -z kılavuz (yüksek)
+  staticBox({ x: oc.x, z: [oc.z[1], oc.z[1] + oc.guideThickness], y: [oc.topY, oc.topY + oc.lowGuide] });          // +z alçak kılavuz
+  staticBox({ x: ob.catch.x, z: oc.z, y: ob.catch.y });                                    // tampon çubuğu: ürünü tutuş mesafesinde durdurur
+  staticBox({ x: ob.endWall.x, z: ob.z, y: ob.endWall.y });                                // arka duvar
 
   // Hatalı rampası ve hatalı kutusu (-z tarafı açık: bant rayı sınırdır)
   chute(GATES.badChute, 'z');
@@ -156,10 +157,11 @@ export async function createPhysics() {
     const yRest = CONVEYOR.beltTopY + hy;
     for (const p of products) {
       const t = p.body.translation();
-      // Sürüş ürün merkezi bant ucuna gelene kadar sürer; sonra ürün rampaya devrilir
-      const onBelt = t.x > CONVEYOR.x[0] + 0.5 && t.x < CONVEYOR.x[1]
-        && t.z > CONVEYOR.beltZ[0] && t.z < CONVEYOR.beltZ[1]
-        && Math.abs(t.y - yRest) < PHYSICS.contactTolerance + hy * 0.3;
+      // Ana bant ve OK çıkış bandı (aynı hızda sürülür; ürün çıkış bandına geçtikçe taşınmaya devam eder)
+      const oc = GATES.outConveyor;
+      const onMain = t.x > CONVEYOR.x[0] + 0.5 && t.x < CONVEYOR.x[1] && t.z > CONVEYOR.beltZ[0] && t.z < CONVEYOR.beltZ[1];
+      const onOut = t.x >= CONVEYOR.x[1] && t.x < oc.x[1] + 1.5 && t.z > oc.z[0] && t.z < oc.z[1];
+      const onBelt = (onMain || onOut) && Math.abs(t.y - yRest) < PHYSICS.contactTolerance + hy * 0.3;
       if (!onBelt) continue;
       const v = p.body.linvel();
       p.body.setLinvel({ x: v.x + clamp(beltSpeed - v.x, dvMax), y: v.y, z: v.z + clamp(-v.z, dvMax) }, true);

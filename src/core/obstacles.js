@@ -1,4 +1,4 @@
-import { ARM_A, ARM_B, BUFFER, ENERGY_FIRE, GATES, SERVER, STORAGE } from '../config.js';
+import { ARM_A, ARM_B, BELT, BUFFER, ENERGY_FIRE, GATES, SERVER, STORAGE } from '../config.js';
 import { rackFrame } from './geometry.js';
 
 // Kol bağlantılarının çarpabileceği sahne engelleri (eksen hizalı kutular). Fizik motoru kolları simüle
@@ -8,16 +8,15 @@ const box = (name, x, z, y) => ({ name, x, z, y });
 export function sceneObstacles() {
   const out = [];
   const ob = GATES.okBox, ok = GATES.ok, bb = GATES.badBox;
-  // OK kutusu duvarları, tampon çubuğu, rampa, kapı kanadı (kapalı konum) ve servo kaidesi
-  out.push(box('ok_kutusu_+x_duvar', [ob.x[1] - ob.wall, ob.x[1]], ob.z, ob.y));
-  out.push(box('ok_kutusu_-z_duvar', ob.x, [ob.z[0], ob.z[0] + ob.wall], ob.y));
-  out.push(box('ok_tampon_cubugu', ob.catch.x, ob.z, ob.catch.y));
-  {                                                   // eğimli rampa: basamaklarla yaklaşık (üst yüzey sol kenarda ölçülür)
-    const ch = GATES.okChute, steps = 5, w = (ch.x[1] - ch.x[0]) / steps;
-    for (let i = 0; i < steps; i++)
-      out.push(box('ok_rampa', [ch.x[0] + i * w, ch.x[0] + (i + 1) * w], ch.z, [0, ch.topY - ((ch.topY - ch.bottomY) * i) / steps]));
-  }
-  out.push(box('ok_kapi_kanadi', [ok.hinge[0] - ok.thickness / 2, ok.hinge[0] + ok.thickness / 2], [ok.hinge[1], ok.hinge[1] + ok.length], ok.y));
+  // OK çıkış bandı gövdesi, kılavuzlar, tampon çubuğu, arka duvar; kapı kanadı (kapalı ve açık konum) ve servo kaidesi
+  const oc = GATES.outConveyor;
+  out.push(box('ok_cikis_bandi', [oc.x[0], ob.x[1]], ob.z, [0, oc.topY]));
+  out.push(box('ok_kilavuz_-z', oc.x, [oc.z[0] - oc.guideThickness, oc.z[0]], [oc.topY, oc.topY + BELT.guide.height]));
+  out.push(box('ok_kilavuz_+z', oc.x, [oc.z[1], oc.z[1] + oc.guideThickness], [oc.topY, oc.topY + oc.lowGuide]));
+  out.push(box('ok_tampon_cubugu', ob.catch.x, oc.z, ob.catch.y));
+  out.push(box('ok_arka_duvar', ob.endWall.x, ob.z, ob.endWall.y));
+  out.push(box('ok_kapi_kanadi_kapali', [ok.hinge[0] - ok.thickness / 2, ok.hinge[0] + ok.thickness / 2], [ok.hinge[1], ok.hinge[1] + ok.length], ok.y));
+  out.push(box('ok_kapi_kanadi_acik', [ok.hinge[0], ok.hinge[0] + ok.length], [ok.hinge[1] - ok.thickness / 2, ok.hinge[1] + ok.thickness / 2], ok.y));
   out.push(box('ok_kapi_servo', ok.mount.x, ok.mount.z, ok.mount.y));
   out.push(box('bant_sonu', [12, 15], [-19, -15], [0, 3.2]));
   // Hatalı tarafı

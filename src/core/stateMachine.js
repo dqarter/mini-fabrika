@@ -1,4 +1,4 @@
-import { FIRMWARE, INSPECTION, LINE } from '../config.js';
+import { FIRMWARE, INSPECTION, LINE, STORAGE_CTRL } from '../config.js';
 
 // PC tarafı hat denetimi: ürün akışının durum makinesi.
 // Yalnızca olay veriyolu üzerinden konuşur (gerçek donanımla aynı konular).
@@ -16,6 +16,7 @@ export class LineController {
   // vision: { inspect(cb) } (gerçekte YOLOv8; simülasyonda mock/yolo.js)
   constructor({ sim, bus, vision }) {
     this.sim = sim; this.bus = bus; this.vision = vision;
+    this.feedGate = null;                // () => bool; depo denetleyicisi bağlar
     this.lastDecision = null;
     this.counters = { birakilan: 0, ir: 0, denetlenen: 0, ok: 0, hatali: 0, yanlis: 0 };
     this.state = STATES.DURDU;
@@ -47,6 +48,8 @@ export class LineController {
 
   _feed() {
     if (this.state !== STATES.BOS) return;
+    // Besleme kapısı (depo denetleyicisi): OK ürün Kol A'ya kadar yığılmasın, depo doluyken ürün bırakılmasın
+    if (this.feedGate && !this.feedGate()) { this._later(STORAGE_CTRL.feedRecheck, () => this._feed()); return; }
     this._cmd('fabrika/besleme/komut', { komut: 'birak' });
     this.counters.birakilan++;
     this._setState(STATES.BESLENIYOR);

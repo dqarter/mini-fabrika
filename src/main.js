@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { ARM_A, ARM_B, CONVEYOR, DEMO_PRODUCTS, PRODUCT, PUSHER, STORAGE, TIMING, WEBCAM } from './config.js';
 import { YoloMock } from './mock/yolo.js';
 import { Esp32Depo } from './mock/esp32Depo.js';
+import { StorageController } from './core/storage.js';
 import { createArmPlant } from './scene/armPlant.js';
 import { EventBus } from './core/eventBus.js';
 import { Sim } from './core/sim.js';
@@ -84,6 +85,8 @@ const hwDepo = {
 const depo = new Esp32Depo({ sim, bus, hw: hwDepo });
 const vision = new YoloMock({ sim, camera: { snapshot: () => products.snapshot() } });
 const line = new LineController({ sim, bus, vision });
+const storage = new StorageController({ sim, bus });
+line.feedGate = () => storage.canFeed();
 sim.addSystem((dt) => firmware.step(dt));
 sim.addSystem((dt) => depo.step(dt));
 
@@ -102,6 +105,7 @@ const irLedMat = parts.sensors.irLed;
 let simSpeed = TIMING.simSpeed;
 const dash = createDashboard({
   bus, line, sim, defectRate: products.defectRate, binStats: products.stats, wrongBin: products.wrongBin,
+  getStorage: () => ({ ...storage.snapshot(), waiting: { A: depo.arms.A.waiting, B: depo.arms.B.waiting } }),
   getBox: () => {
     // Kamera noktasındaki ürünün 8 köşesini webcam kamerasına izdüşür, sınırlayıcı kutuyu al
     const snap = products.snapshot();
@@ -137,6 +141,7 @@ function runSteps(count) {
   // Bant dokusu ve makaralar bant hızıyla döner
   const travel = beltNow * simDt;
   parts.conveyor.beltTexture.offset.x -= travel / 36;
+  parts.gates.outBeltTexture.offset.x -= travel / 36;
   parts.conveyor.rollers.forEach((r) => { r.rotation.z -= travel / rollerR; });
   irLedMat.userData.set(firmware.irState);
 }
@@ -170,7 +175,7 @@ requestAnimationFrame(frame);
 
 if (import.meta.env.DEV) {
   window.__sim = {
-    scene, camera, controls, parts, THREE, sim, bus, physics, line, firmware, depo, plants, products,
+    scene, camera, controls, parts, THREE, sim, bus, physics, line, firmware, depo, plants, products, storage,
     setSpeed: (s) => { simSpeed = s; },
     // Tarayıcı arka plandayken doğrulama için: saniye kadar eşzamanlı ilerlet ve çiz (0.25 sn'lik dilimlerle)
     advance(seconds) {

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { EPS, GATES as G } from '../config.js';
+import { BELT, EPS, GATES as G } from '../config.js';
 import { chuteTransform } from '../core/geometry.js';
-import { labelTexture } from './materials.js';
+import { beltTexture, labelTexture } from './materials.js';
 import { addMesh, cylinder, plane, range, rbox, screw, servo } from './parts.js';
 
 const mid = (r) => (r[0] + r[1]) / 2;
@@ -10,12 +10,12 @@ const mid = (r) => (r[0] + r[1]) / 2;
 function bin(scene, M, spec, mat, open) {
   const w = spec.wall;
   const [x0, x1] = spec.x, [z0, z1] = spec.z, [y0, y1] = spec.y;
-  range(scene, { x: spec.x, z: spec.z, y: [y0, y0 + w] }, mat, 0.05);
+  range(scene, { x: spec.x, z: spec.z, y: [y0, y0 + (spec.floorY ?? w)] }, mat, 0.05);
   range(scene, { x: [x1 - w, x1], z: spec.z, y: spec.y }, mat, 0.05);
   if (!open.includes('-x')) range(scene, { x: [x0, x0 + w], z: spec.z, y: spec.y }, mat, 0.05);
   if (!open.includes('-z')) range(scene, { x: spec.x, z: [z0, z0 + w], y: spec.y }, mat, 0.05);
   if (!open.includes('+z')) range(scene, { x: spec.x, z: [z1 - w, z1], y: spec.y }, mat, 0.05);
-  else if (spec.lip) range(scene, { x: spec.x, z: [z1 - w, z1], y: [y0, spec.lip] }, mat, 0.04);   // alçak dudak
+  else if (spec.lip) range(scene, { x: spec.x, z: [z1 - w, z1], y: [y0, (spec.floorY ?? 0) + spec.lip] }, mat, 0.04);   // alçak dudak
 }
 
 // Eğimli rampa plakası (fizikle aynı geometri)
@@ -45,12 +45,24 @@ function pinion(scene, M, [px, py, pz], servoGap = 2.9) {   // yalnızca hatalı
 
 // Ayırma bölümü: OK çıkış rampası ve kutusu, hatalı rampası ve kutusu, iki kapı mekanizması
 export function createGates(scene, M) {
-  // --- OK tarafı
-  chuteMesh(scene, M, G.okChute, 'x');
-  bin(scene, M, G.okBox, M.binGreen, G.okBox.open);
-  range(scene, { x: G.okBox.catch.x, z: G.okBox.z, y: G.okBox.catch.y }, M.aluminum, 0.04);   // tampon çubuğu
-  plane(scene, labelTexture(G.okBox.label, { bg: '#1b5e20', fg: '#fff', w: 160, h: 64, font: 'bold 34px Arial' }),
-    [3.2, 1.3], [G.okBox.x[1] + EPS, 1.8, mid(G.okBox.z)], [0, Math.PI / 2, 0]);
+  // --- OK tarafı: çıkış bandı (ana bandın devamı), kılavuzlar, tampon çubuğu, arka duvar
+  const oc = G.outConveyor, ob = G.okBox;
+  range(scene, { x: [oc.x[0], ob.x[1]], z: ob.z, y: [0, oc.topY - 0.2] }, M.binGreen, 0.05);              // yeşil gövde
+  range(scene, { x: oc.x, z: oc.z, y: [oc.topY - 0.2, oc.topY] }, M.rubber, 0);                            // bant gövdesi
+  const outTex = beltTexture(36, oc.z[1] - oc.z[0]);
+  outTex.repeat.set((oc.x[1] - oc.x[0]) / 36, 1);
+  const outBelt = new THREE.Mesh(new THREE.PlaneGeometry(oc.x[1] - oc.x[0], oc.z[1] - oc.z[0]),
+    new THREE.MeshStandardMaterial({ map: outTex, roughness: 0.92 }));
+  outBelt.rotation.x = -Math.PI / 2;
+  outBelt.position.set(mid(oc.x), oc.topY + EPS, mid(oc.z));
+  outBelt.receiveShadow = true;
+  scene.add(outBelt);
+  range(scene, { x: oc.x, z: [oc.z[0] - oc.guideThickness, oc.z[0]], y: [oc.topY, oc.topY + BELT.guide.height] }, M.aluminum, 0.04);   // -z kılavuz
+  range(scene, { x: oc.x, z: [oc.z[1], oc.z[1] + oc.guideThickness], y: [oc.topY, oc.topY + oc.lowGuide] }, M.aluminum, 0.04);          // +z alçak kılavuz
+  range(scene, { x: ob.catch.x, z: oc.z, y: ob.catch.y }, M.aluminum, 0.04);                                                           // tampon çubuğu
+  range(scene, { x: ob.endWall.x, z: ob.z, y: ob.endWall.y }, M.binGreen, 0.05);                                                       // arka duvar
+  plane(scene, labelTexture(ob.label, { bg: '#1b5e20', fg: '#fff', w: 160, h: 64, font: 'bold 34px Arial' }),
+    [3.2, 1.3], [ob.x[1] + EPS, 3.2, mid(ob.z)], [0, Math.PI / 2, 0]);
 
   // --- Hatalı tarafı
   chuteMesh(scene, M, G.badChute, 'z');
@@ -91,7 +103,7 @@ export function createGates(scene, M) {
   const badStroke = gb.stroke;
   const rotBad = badStroke / 0.9;                            // pinyon yarıçapı ~0.9: kayma / r = dönme (rad)
   return {
-    okGroup, badGroup,
+    okGroup, badGroup, outBeltTexture: outTex,
     // frac 0..1
     setGates(okFrac, badFrac) {
       const a = okFrac * gk.openRad;

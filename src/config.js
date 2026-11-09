@@ -248,19 +248,18 @@ export const GATES = {
   ok: { hinge: [15.75, -19.4], length: 4.4, thickness: 0.8, y: [3, 6], openRad: Math.PI / 2, color: 'binGreen',
         mount: { x: [14.4, 17.1], z: [-20.1, -18.7], y: [6, 8.4] } },
   bad: { x: [8, 11.2], y: [3, 5.4], restZ: [-19.9, -19.4], stroke: 4.9, color: 'binRed' },
-  // Rampalar kutu zeminine (y=0.3) kadar iner: ürün eğik takılı kalmasın
-  // topY bant yüzeyinden biraz aşağıdadır (ürün rampanın köşesine takılmasın, kenardan küçük basamakla düşsün)
   // Hatalı küreğinin servo dikmesi ve servo gövdesi (kremayer-pinyon sürücüsü; engel modeli ve görsel için)
   badMount: { column: { x: [12.6, 13.4], z: [-14.8, -14.2], y: [2, 7.8] }, servo: { x: [10.6, 12.9], z: [-14.8, -13.6], y: [5.5, 7.9] } },
-  okChute: { x: [15, 17.8], z: [-20, -14], topY: 2.85, bottomY: 0.3 },       // bant sonu -> OK kutusu
   badChute: { x: [7.8, 11.4], z: [-15, -11], topY: 2.85, bottomY: 0.3 },     // bant kenarı -> hatalı kutusu
-  // OK kutusu: -x (rampa girişi) ve +z (Kol A'nın yatay yaklaşımı) tarafları açık. catch: ürünü Kol A'nın
-  // tutabileceği mesafede (parmakların arkasına yer kalacak şekilde) durduran alçak çubuk.
-  // lip: +z kenarında alçak dudak; ürün dışarı kaymasın, Kol A'nın pedleri (alt kenar y>=1.05) engellenmesin.
-  okBox:  { x: [17, 22], z: [-20, -14], y: [0, 3], wall: 0.3, label: 'OK', open: ['-x', '+z'], lip: 0.9,
-            // Çubuk ürünün ağırlık merkezi hizasına kadar yüksek: çarpma yüzeyi merkeze denk gelir, ürün öne devrilip
-            // çubuğa binmez (alçak çubukta binip eğik kalıyor ve kapanan kapı kanadı onu fırlatıyordu).
-            catch: { x: [20.7, 20.95], y: [0.3, 2.5] } },
+  // OK çıkış bandı: ana bandın devamı (aynı motor, aynı hız). Ürün bant seviyesinde yatay taşınır ve tampon çubuğuna
+  // 6 cm/s ile yavaşça dayanır. Rampalı tasarım ürünü devirdi: dik rampa zemine geçişte ürünü yan yatırdı, yatık rampada
+  // ürün rampanın sonunda yarım havada takıldı (tests: ızgara deneyi). lowGuide: +z kenarındaki alçak kılavuz; Kol A'nın
+  // yatay yaklaşımı için bu taraf açık (ped alt kenarı y>=3.75 > 3.5).
+  outConveyor: { x: [15, 20.7], z: [-19, -15], topY: 3, lowGuide: 0.5, guideThickness: 0.3 },
+  // OK kutusu (bölge ve görsel): catch ürünü Kol A'nın tutabileceği mesafede (parmakların arkasına yer kalacak şekilde)
+  // durdurur; endWall parmakların ötesinde arka duvardır.
+  okBox:  { x: [16, 22], z: [-20, -14], y: [0, 6], wall: 0.3, label: 'OK',
+            catch: { x: [20.7, 20.95], y: [3, 5.2] }, endWall: { x: [21.6, 22], y: [0, 6.5] } },
   badBox: { x: [7, 12], z: [-14, -6], y: [0, 3], wall: 0.3, label: 'HATALI' },
   servoSize: 1,                 // kapı mekanizması süs boyutları için ölçek
 };
@@ -268,7 +267,8 @@ export const GATES = {
 // ESP32 #1 ürün takibi: enkoder gibi bant yolu integre edilir (IR noktası x=IR ortası)
 export const SORTING = {
   okOpenX: 11,                  // OK ürün bu konuma gelince kapı açılır (kapı açılma süresi payı)
-  okCloseX: 17.5,               // bu konumu geçince kapı kapanır
+  okCloseX: 17.5,               // bu konumu geçince OK izi biter
+  gateCloseDelay: 1.5,          // iz bittikten sonra kapı bu kadar açık kalır: ürün kutuya yerleşmeden kanat süpürmesin (s)
   pushX: 9.6,                   // hatalı ürün merkezi: itici kürek ortası
   retractAfter: 0.2,            // itme sonrası bekleme (s)
   trackLossX: 22,               // bu konumu aşan izler silinir (kayıp ürün)
@@ -320,6 +320,18 @@ export const BUFFER = {
 // height: ürün merkezinin plaka üstünden en çok bu kadar yukarıda olması (yansımalı IR yalnızca yakını görür)
 export const BUFFER_SENSE = { radius: 1.8, height: 1.7, debounceMs: 30 };
 
+// Tampon bölgesi: iki kol aynı anda bu hacme giremez (ESP32 #2 kilidi ve testle doğrulanır). Kol bağlantılarının
+// herhangi bir noktası kutunun içindeyse kol bölgede sayılır. Tavan, kolların yüksek taşıma yüksekliğinin altındadır.
+export const BUFFER_ZONE = { x: [10, 22], z: [-4, 6], y: [0, 13] };
+
+// PC tarafı depo denetleyicisi (handshake): OK kutusu -> Kol A -> tampon -> Kol B -> raf
+export const STORAGE_CTRL = {
+  traySettle: 1.5,          // ürün OK kutusuna girdikten sonra tutulabilir hale gelme süresi (s); kutuda sensör yok
+  retries: 2,               // tutulamadı hatasında yeniden deneme sayısı
+  retryDelay: 1,            // yeniden deneme bekleme (s)
+  feedRecheck: 0.25,        // besleme kapısı kapalıyken yeniden kontrol aralığı (s)
+};
+
 // ---------------------------------------------------------------- Kollar
 // 3 servolu kol (taban dönüşü, omuz, dirsek) + paralel bağlantılı yatay tutucu (MeArm tarzı).
 // Bileğin açısı servo değil mekanik bağdır: tutucu her zaman yatay kalır (bilek = -(omuz + dirsek)).
@@ -345,11 +357,15 @@ const DEG = Math.PI / 180;
 // home: dinlenme pozu (yaw radyan, shoulder/elbow radyan, grip 0..1). Kollar dinlenirken tampondan uzaktadır.
 export const ARM_A = {
   id: 'A', base: [18.5, -8],
+  // Taşıma yüksekliği (tcp): iki kol farklı seviyede döner, çalışma alanları kesiştiğinde çarpışmasın. A'nın engelleri
+  // alçak (en yüksek 7.9): 10.5; B raf tepelerinin (12.7) üstünde: 15.5.
+  carryY: 10.5,
   home: { yaw: Math.atan2(-(-17 - -8), 19.3 - 18.5), shoulder: 100 * DEG, elbow: -140 * DEG, grip: 1 },   // OK kutusuna doğru
 };
 export const ARM_B = {
   // Taban tampon ile Raf A'nın ortasında: ikisine de ~21.6 cm. Eski değer (3,4): Raf A'ya 30 cm, ulaşılamıyordu.
   id: 'B', base: [-5, 3],
+  carryY: 15.5,
   home: { yaw: Math.PI / 2, shoulder: 100 * DEG, elbow: -140 * DEG, grip: 1 },                           // -z'ye doğru (raflardan ve tampondan uzak)
 };
 
@@ -357,9 +373,8 @@ export const ARM_B = {
 export const ARM_TASKS = {
   approach: 2.4,                  // tepsi ve tampon için yatay yaklaşma mesafesi (cm): ped boyu (2.3) + pay (dirsek sınırı için kısa)
   rackStandoff: 0.8,              // raf yaklaşması: rafın dışında bu kadar pay bırakılır (cm)
-  carryY: 15.5,                   // hedefin üstüne gelme yüksekliği (tcp): her şeyin üstünde
   lift: 1.5,                      // tutma sonrası kaldırma (cm)
-  trayPick: { x: 19.2, z: -17, y: 2.2 },       // OK kutusu: ürün tampon çubuğuna dayalı (merkez y=1.5, ped +0.7 yukarıda)
+  trayPick: { x: 19.2, z: -17, y: 4.9 },       // OK çıkış bandı sonu: ürün tampon çubuğuna dayalı (merkez y=4.2, ped +0.7 yukarıda)
   bufferSpot: { x: 16, z: 1, y: 2.8 },         // tampon: ürün merkezi 2.4; ped 0.4 yukarıda (Kol B'nin bileği plaka kenarına değmesin)
   releaseDrop: 0.2,               // bırakmada ürünün düşeceği yükseklik farkı (cm)
   graspTol: { axis: 0.45, radial: 1.1, vertical: 0.9 },   // tutuş toleransları (cm): parmak ekseni, ped boyu, dikey

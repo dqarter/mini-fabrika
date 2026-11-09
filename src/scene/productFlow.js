@@ -45,8 +45,7 @@ export function createProductFlow({ physics, sim, onSpawn = () => {}, onRemove =
 
   // Hangi kutunun içinde (üst kenarın altında) ise adı
   function binOf(t) {
-    const topY = GATES.okBox.y[1] - 0.2;
-    const inside = (b) => t.x > b.x[0] && t.x < b.x[1] && t.z > b.z[0] && t.z < b.z[1] && t.y < topY;
+    const inside = (b) => t.x > b.x[0] && t.x < b.x[1] && t.z > b.z[0] && t.z < b.z[1] && t.y < b.y[1] - 0.2;
     if (inside(GATES.okBox)) return 'ok';
     if (inside(GATES.badBox)) return 'hatali';
     return null;

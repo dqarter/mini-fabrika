@@ -83,6 +83,7 @@ export class Esp32Depo {
       };
       hw.setArm(id, { ...this.arms[id].q, grip: spec.home.grip });
     }
+    this.zoneOwner = null;                 // tampon bölgesi kilidi: bölgeye giren kolun kimliği
     this._bufRaw = false; this._bufState = false; this._bufSince = 0;
     bus.subscribe('fabrika/depo/komut', (p) => this._onCommand(p));
   }
@@ -106,44 +107,48 @@ export class Esp32Depo {
   // q: açık eklem hedefi. grip: tutucu. kontrol: tutuş kontrolü.
   // Bekleme noktası S'ye varış (şu anki tcp noktası `from`): dikey yüksel (carryY) -> dön -> S'nin üstüne gel -> dikey in.
   // Yükselme ve iniş dikeydir: hedefin dışında kalan bekleme noktasından çıkılır, raf hacmine girilmez.
-  _reach(spec, S, from) {
+  // lock: hedef tampon bölgesindeyse ilk dikey yükselmeden sonra bölge kilidi alınır (başka kol bölgedeyse beklenir).
+  _reach(spec, S, from, lock = false) {
     return [
-      { type: 'line', to: { ...from, y: ARM_TASKS.carryY } },
+      { type: 'line', to: { ...from, y: spec.carryY } },
+      ...(lock ? [{ type: 'kilit_al' }] : []),
       { type: 'turn', yaws: turnRoute(spec, yawOf(spec, S)) },
-      { type: 'joint', to: { ...S, y: ARM_TASKS.carryY } }, { type: 'line', to: S },
+      { type: 'joint', to: { ...S, y: spec.carryY } }, { type: 'line', to: S },
     ];
   }
 
-  // Eve dönüş: bekleme noktasından dikey yüksel, dön, eve in
+  // Eve dönüş: bekleme noktasından dikey yüksel, (kilit varsa bırak), dön, eve in
   _homeOps(spec, from) {
     return [
-      { type: 'line', to: { ...from, y: ARM_TASKS.carryY } },
+      { type: 'line', to: { ...from, y: spec.carryY } }, { type: 'kilit_birak' },
       { type: 'turn', yaws: [spec.home.yaw] }, { type: 'q', to: spec.home },
     ];
   }
 
-  // p: tutuş noktası, d: yatay bekleme mesafesi, from: görev başındaki tcp noktası.
-  // Dönüş: işlemler ve görev sonundaki (geri çekilmiş) bekleme noktası
-  _pick(spec, p, from, d = ARM_TASKS.approach) {
+  // p: tutuş noktası, d: yatay bekleme mesafesi, from: görev başındaki tcp noktası, lock: tampon bölgesi kilidi.
+  // Dönüş: işlemler ve görev sonundaki (geri çekilmiş) bekleme noktası. Kilitli görevde sonda dikey yükselip kilit bırakılır.
+  _pick(spec, p, from, d = ARM_TASKS.approach, lock = false) {
     const a = approachOf(spec, p, d), lifted = up(p, ARM_TASKS.lift), back = up(a, ARM_TASKS.lift);
+    const tail = lock ? [{ type: 'line', to: { ...back, y: spec.carryY } }, { type: 'kilit_birak' }] : [];
     return {
-      end: back,
+      end: lock ? { ...back, y: spec.carryY } : back,
       ops: [
-        ...this._reach(spec, a, from), { type: 'grip', to: 1 },
+        ...this._reach(spec, a, from, lock), { type: 'grip', to: 1 },
         { type: 'line', to: p }, { type: 'grip', to: 0 }, { type: 'kontrol' },
-        { type: 'line', to: lifted }, { type: 'line', to: back },
+        { type: 'line', to: lifted }, { type: 'line', to: back }, ...tail,
       ],
     };
   }
 
-  _place(spec, p, from, d = ARM_TASKS.approach) {
+  _place(spec, p, from, d = ARM_TASKS.approach, lock = false) {
     const a = approachOf(spec, p, d), lifted = up(p, ARM_TASKS.lift), back = up(a, ARM_TASKS.lift);
+    const tail = lock ? [{ type: 'line', to: { ...back, y: spec.carryY } }, { type: 'kilit_birak' }] : [];
     return {
-      end: back,
+      end: lock ? { ...back, y: spec.carryY } : back,
       ops: [
-        ...this._reach(spec, back, from), { type: 'line', to: lifted },
+        ...this._reach(spec, back, from, lock), { type: 'line', to: lifted },
         { type: 'line', to: p }, { type: 'grip', to: 1 },
-        { type: 'line', to: lifted }, { type: 'line', to: back },
+        { type: 'line', to: lifted }, { type: 'line', to: back }, ...tail,
       ],
     };
   }
@@ -151,8 +156,8 @@ export class Esp32Depo {
   _planA(arm, hedef) {
     if (hedef !== 'tampon') return null;
     const home = fk(arm.spec, arm.spec.home).tcp;
-    const pick = this._pick(arm.spec, ARM_TASKS.trayPick, home);
-    const place = this._place(arm.spec, ARM_TASKS.bufferSpot, pick.end);
+    const pick = this._pick(arm.spec, ARM_TASKS.trayPick, home);                                // OK kutusu: bölge dışı
+    const place = this._place(arm.spec, ARM_TASKS.bufferSpot, pick.end, ARM_TASKS.approach, true);   // tampon: kilitli
     return [...pick.ops, ...place.ops, ...this._homeOps(arm.spec, place.end)];
   }
 
@@ -160,13 +165,13 @@ export class Esp32Depo {
     const cell = cellPoint(String(hedef));
     if (!cell) return null;
     const home = fk(arm.spec, arm.spec.home).tcp;
-    const pick = this._pick(arm.spec, ARM_TASKS.bufferSpot, home);
+    const pick = this._pick(arm.spec, ARM_TASKS.bufferSpot, home, ARM_TASKS.approach, true);     // tampon: kilitli
     const place = this._place(arm.spec, cell, pick.end, rackStandoff(arm.spec, cell));
     return [...pick.ops, ...place.ops, ...this._homeOps(arm.spec, place.end)];
   }
 
   _fail(arm, neden) {
-    // Güvenli sonlandırma: parmakları aç, bulunulan noktadan dikey yüksel, eve dön
+    // Güvenli sonlandırma: parmakları aç, bulunulan noktadan dikey yüksel, kilidi bırak, eve dön
     const from = fk(arm.spec, arm.q).tcp;
     arm.ops = [{ type: 'grip', to: 1 }, ...this._homeOps(arm.spec, from)];
     arm.op = null; arm.failure = neden;
@@ -219,8 +224,15 @@ export class Esp32Depo {
       this._begin(arm, next);
     }
     const op = arm.op;
+    arm.waiting = false;
     if (op) {
-      if (arm.motion) {
+      if (op.type === 'kilit_al') {
+        // Tampon bölgesi kilidi: başka kol bölgedeyse bekle (kol bulunduğu yüksek pozda kalır)
+        if (this.zoneOwner === null || this.zoneOwner === arm.id) { this.zoneOwner = arm.id; arm.op = null; } else arm.waiting = true;
+      } else if (op.type === 'kilit_birak') {
+        if (this.zoneOwner === arm.id) this.zoneOwner = null;
+        arm.op = null;
+      } else if (arm.motion) {
         arm.t += dt;
         arm.q = arm.motion.at(Math.min(arm.t, arm.motion.duration));
         if (arm.t >= arm.motion.duration) arm.op = null;
@@ -229,7 +241,11 @@ export class Esp32Depo {
       } else if (op.type === 'kontrol') {
         // Kapanma tamamlandıktan sonra ürün tutuldu mu? (parmak açıklığı)
         if (this.hw.gripHalf(arm.id) < ARM_TASKS.gripStallHalf) this._fail(arm, 'tutulamadi');
-        else arm.op = null;
+        else {
+          arm.op = null;
+          // Ürün tutuldu: PC kaynak istasyonun boşaldığını bilsin (OK kutusu / tampon)
+          this._send('fabrika/depo/durum', { kol: arm.id, durum: 'mesgul', asama: 'alindi', hedef: arm.target });
+        }
       }
     }
     this.hw.setArm(arm.id, { ...arm.q, grip: arm.grip.angle });
