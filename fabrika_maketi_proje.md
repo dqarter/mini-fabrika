@@ -38,6 +38,66 @@ Karar notları:
 
 ---
 
+## 2A. Teslim kapsamı (2026-12-04 kararı, teslim: 31 Aralık 2026)
+
+Zaman ve maliyet kısıtı nedeniyle fiziksel maket küçültüldü. Fiziksel maket için bu bölüm Bölüm 2, 4, 7, 8 ve 9'dan önceliklidir. Diğer bölümler tam tesis tasarımı olarak simülasyonda geçerli kalır.
+
+### 2A.1 Bölgeler ve modüller
+
+| Bölge | Modül | İçerik | Öncelik |
+|---|---|---|---|
+| Üretim alanı | M1 Üretim hattı | Konveyör, motor, IR sensör (ürün banda elle konur) | zorunlu |
+| Üretim alanı | M2 Robot kol | **Tek kol** (3 x MG996R + SG90 tutucu), 3D baskı (Ender 3 V3 serisi), alma cebi, sağlam haznesi | zorunlu |
+| Görüntü izleme | M3 Akıllı denetim | USB webcam, YOLOv8, itici servo, panelde canlı görüntü | zorunlu |
+| Server ve kontrol odası | M4 Oda | Deprem (MPU6050), enerji (INA219), OLED, DHT22 + sıcaklıkla çalışan fan, kapı reed, buzzer, LED | zorunlu |
+| Yazılım | M5 Sunucu ve panel | Mevcut PC, Mosquitto, Flask, SQLite, girişli web paneli | zorunlu |
+| Yazılım | M6 Dijital ikiz | Aynı panel hem maketi hem 3D simülasyonu yönetir | zorunlu |
+
+Zaman daralırsa sırayla düşenler: kapı reed, fan. Deprem, enerji paneli ve canlı görüntü kalır.
+
+Revizyon (2026-12-04, sepet 4.492,50 → 3.894 TL): alev sensörü, MQ-2 ve röle çıkarıldı; kart sayısı 3'ten 2'ye indi. Yangın senaryosu fiziksel sensör olmadan panelden ve simülasyondan tetiklenir (`fabrika/yangin/alarm` konusu aynen kalır).
+
+Fiziksel makette yok (yalnızca simülasyonda): ikinci kol, tampon plakası ve kol koordinasyonu, pres, besleme magazini, OK kapısı, raflar.
+
+### 2A.2 Ürün akışı (fiziksel maket)
+
+1. Ürün banda elle konur.
+2. Kamera noktasındaki IR sensör ürünü görür, bant durur, YOLOv8 karar verir.
+3. OK ise: bandın ortasındaki itici servo ürünü yana, V ağızlı alma cebine iter. Cepteki IR sensör ürünü görür, kol alıp sağlam haznesine bırakır.
+4. OK gelmezse (hatalı, zaman aşımı, bağlantı kopması): servo hareket etmez, ürün bant sonundan bozuk kutusuna düşer. Bant sonunda servo yoktur. Kutu elle boşaltılır.
+5. Deprem alarmında (MPU6050) veya panelden tetiklenen yangın alarmında bant ve kol durur, buzzer öter, olay kaydedilir.
+
+Yedek plan: itici mekanik sorun çıkarırsa kaldırılır, kol sağlam ürünü duran banttan alır.
+
+### 2A.3 Kartlar ve pin planı (indikatif, Bölüm 9 yerine)
+
+İki ESP32 kullanılır: #1 hat ve kol, #2 oda. PCA9685 yoktur; 5 servo ESP32'nin LEDC PWM kanallarıyla doğrudan sürülür.
+
+| Kart | Bileşen | Pin | MQTT |
+|---|---|---|---|
+| ESP32 #1 hat + kol | L298N ENA / IN1 / IN2 | 25 / 26 / 27 | konveyor/durum, konveyor/komut, konveyor/karar |
+| ESP32 #1 hat + kol | IR kamera noktası, IR alma cebi (yalnız giriş pinleri) | 34, 35 | tampon/durum (cep boş / dolu) |
+| ESP32 #1 hat + kol | İtici servo | 16 | |
+| ESP32 #1 hat + kol | Kol: taban, omuz, dirsek, tutucu servoları | 17, 18, 19, 23 | depo/komut, depo/durum |
+| ESP32 #2 oda | I2C: MPU6050 (0x68), INA219 (0x40), OLED (0x3C) | 21, 22 | server/sensor, enerji/olcum, enerji/komut |
+| ESP32 #2 oda | DHT22, kapı reed (dahili pull-up) | 4, 13 | server/sensor |
+| ESP32 #2 oda | Fan (MOSFET), buzzer, LED | 23, 19, 18 | yangin/alarm (dinler) |
+
+Konu adlarının başında `fabrika/` vardır; adlar Bölüm 10 ile aynıdır, yeni konu eklenmedi. Veri tabanı şeması (Bölüm 11) aynıdır. Kart #1 iki konu grubunu (konveyor, depo/tampon) tek MQTT bağlantısıyla yayınlar.
+
+Pin kuralları:
+- Servo ve çıkışlar açılış (strapping) pinlerine bağlanmaz: 0, 2, 5, 12, 15. 6-11 flash belleğe ayrılmıştır, hiç kullanılmaz. 14 açılışta PWM verdiği için servoya bağlanmaz.
+- 34, 35, 36, 39 yalnız giriştir ve dahili pull-up yoktur; IR modüllerinin kendi direnci yeterlidir.
+- Açılışta kolun zıplamaması için firmware her servoya önce dinlenme açısını yazar, sonra hareket başlar.
+
+Elektrik notları: IR20 (5 V) sensör çıkışları gerilim bölücüyle 3,3 V'a indirilir (sinyal ile pin arası 22K, pin ile GND arası iki 22K seri). Motor sürücü L298N'dir (TB6612FNG stokta yoktu). Fan 12 V'tur ve DHT22 sıcaklık eşiğiyle açılır. 12 V en az 5 A fişli adaptör (açık 220 V klemensli trafo kullanılmaz) motoru, fanı ve regülatörleri besler. Servolar 5 V'u XL4016'dan alır, ESP32'den beslenmez; ESP32 yalnızca sinyal verir. Tüm GND'ler ortaktır. INA219 bant motorunun 12 V hattına seri bağlanır.
+
+Parça listesi ve fiyatlar: `parca_listesi.md`.
+
+Henüz belirlenmeyen: itici, alma cebi, kol tabanı ve haznenin koordinatları (Bölüm 6). Simülasyonda doğrulanıp yazılacak.
+
+---
+
 ## 3. Sistem mimarisi
 
 ```

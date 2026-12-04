@@ -40,7 +40,10 @@ npm install        # bağımlılıkları kur
 npm run dev        # geliştirme sunucusu (Vite)
 npm run build      # üretim derlemesi
 npm test           # testler
+py cad/servo_test.py   # 3D baskı parçası üret (önce: py -m pip install --user -r cad/requirements.txt)
 ```
+
+3D baskı parçaları `cad/` altında Python ile üretilir; ölçüler `cad/params.py` içindedir (bkz. `cad/README.md`).
 
 Komutlar proje kurulumundan sonra gerçeğe uymuyorsa bu bölümü güncelleyin.
 
@@ -54,7 +57,7 @@ Komutlar proje kurulumundan sonra gerçeğe uymuyorsa bu bölümü güncelleyin.
 
 ## Yapılmayacaklar
 
-- Gerçek donanım kodu (ESP32, Arduino, sensör sürücüleri) yazmayın. Kapsam yalnızca simülasyon.
+- Gerçek donanım kodu (ESP32) artık kapsamdadır (2026-12-04 kararı), yalnızca spesifikasyon Bölüm 2A'daki modüller için. Simülasyon dijital ikiz olarak kalır.
 - Spesifikasyondaki ölçüleri, konu isimlerini ve veri tabanı şemasını izinsiz değiştirmeyin.
 - `fabrika_maket_teknik_cizim.svg` eski (80x40) yerleşimdir. Referans olarak kullanmayın.
 - Gizli bilgi, şifre veya anahtar koda yazmayın.

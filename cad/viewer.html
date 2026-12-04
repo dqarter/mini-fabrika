@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>STL görüntüleyici</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #eef0f3; font-family: system-ui, sans-serif; }
+  #info { position: absolute; top: 8px; left: 10px; font-size: 13px; color: #333; }
+</style>
+</head>
+<body>
+<div id="info">Yükleniyor…</div>
+<script type="module">
+// Kullanım: npm run dev, sonra /cad/viewer.html?f=servo_test
+import * as THREE from 'three';
+import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+
+const name = new URLSearchParams(location.search).get('f') || 'servo_test';
+const info = document.getElementById('info');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(devicePixelRatio);
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xeef0f3);
+const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 1, 5000);
+camera.up.set(0, 0, 1);
+const controls = new OrbitControls(camera, renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+sun.position.set(-60, -90, 160);
+scene.add(sun);
+
+new STLLoader().load(`/cad/stl/${name}.stl?t=${Date.now()}`, (geo) => {
+  geo.computeVertexNormals();
+  geo.computeBoundingBox();
+  const bb = geo.boundingBox, size = new THREE.Vector3(), center = new THREE.Vector3();
+  bb.getSize(size); bb.getCenter(center);
+  const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xf07a2a, roughness: 0.55, flatShading: true }));
+  scene.add(mesh);
+  const grid = new THREE.GridHelper(220, 22, 0x99a2ad, 0xc8ced6);
+  grid.rotation.x = Math.PI / 2;
+  grid.position.set(center.x, center.y, -0.01);
+  scene.add(grid);
+  const d = Math.max(size.x, size.y) * 1.25;
+  camera.position.set(center.x - d * 0.25, center.y - d * 0.9, d * 1.1);
+  controls.target.copy(center);
+  controls.update();
+  info.textContent = `${name}.stl  ${size.x.toFixed(1)} x ${size.y.toFixed(1)} x ${size.z.toFixed(1)} mm  (ızgara 10 mm)`;
+  window.__ready = true;
+}, undefined, (e) => { info.textContent = 'STL yüklenemedi: ' + e; });
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+</script>
+</body>
+</html>

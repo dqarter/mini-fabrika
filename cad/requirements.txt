@@ -1,0 +1,4 @@
+# 3D baskı parçalarını üreten Python betikleri için (web uygulaması bunları kullanmaz).
+# manifold3d: güvenilir katı model birleştirme/çıkarma (CSG); kapalı, dilimleyiciye uygun STL üretir.
+manifold3d>=3.0
+numpy>=1.26
