@@ -15,7 +15,7 @@ Ayrıntılar: kapsam `fabrika_maketi_proje.md` Bölüm 2A, alışveriş `parca_l
 | Parça siparişi | Robolink sepeti (kullanıcı hesabında) **3.894,00 TL**. Sipariş hoca görüşmesinden sonra, en geç pazartesi |
 | 12 V adaptör | Bulunacak (fişli, 12 V 5 A) |
 | 3D baskı | Plan hazır (Bölüm 6). Servo yuvası deneme parçası çizildi (`cad/stl/servo_test.stl`). Yazıcı modeli ve arkadaşın müsaitliği sorulacak |
-| Robot kol tasarımı | Sıfırdan çizilmeyecek: açık kaynak MG996R kolu seçilip tutucu ve taban uyarlanacak |
+| Robot kol tasarımı | EEZYbotARM MK2 seçildi (3 MG996R + SG90, CC BY-NC). Ayrıntı `cad/KOL_EEZYBOTARM_MK2.md` |
 | Gerçek donanım yazılımı | Başlanmadı (ESP32 kodu, Flask, MQTT, SQLite, panel) |
 | YOLOv8 modeli | Başlanmadı. Bu hafta sonu iki renk ahşap küple veri seti ve ilk eğitim |
 | Hocaya ara gösterim | Yapılmadı. En geç pazartesi sabahı, siparişten önce (Bölüm 8 metni) |
@@ -77,7 +77,7 @@ Biri elde mevcut, biri sepette. Pin planı: spesifikasyon 2A.3.
 | M3 vida, somun; kolun ek donanımı | 150-400 |
 | İki renk 3 cm ahşap küp | 30-100 |
 | Sünger bant veya kauçuk ped (tutucu) | 20-50 |
-| PLA filament (Bölüm 6'ya göre yaklaşık 0,5 kg) | 0-600 |
+| PLA filament (Bölüm 6'ya göre yaklaşık 0,6-0,8 kg, 1 kg makara) | 0-600 |
 | **Toplam** | **yaklaşık 600-2.300** |
 
 ### 3.3 Proje toplamı
@@ -129,25 +129,19 @@ Hoca kolu fiziksel makette istemezse (Plan B): kol yalnızca simülasyonda kalı
 
 Yazıcı: arkadaşın Ender 3 V3 serisi (tam model sorulacak). Tabla yaklaşık 22 x 22 cm; en uzun parça (kol uzvu yaklaşık 12 cm) sığar.
 
-Süre ve gramlar **tahmin**dir; kol seçilmeden ve parçalar çizilmeden kesinleşmez, ±%50 sapabilir. Varsayım: PLA, 0,4 mm meme, 0,2 mm katman, orta hız. Test küpleri artık basılmıyor (ahşap küp).
+Süre ve gramlar **tahmin**dir; kol seçilmeden ve parçalar çizilmeden kesinleşmez, ±%50 sapabilir. Varsayım: PLA, 0,4 mm meme, 0,2 mm katman, orta hız. Test küpleri artık basılmıyor (ahşap küp). Kol gramajı 4 Aralık'ta EEZYbotARM MK2 STL'lerinden ölçülerek güncellendi (önceki tahmin 210 g idi).
 
 ### 6.1 Zorunlu (bunlarsız proje olmaz)
 
 | Parça | Adet | Gram | Saat |
 |---|---|---|---|
 | Servo yuvası deneme parçası (tolerans ölçümü) | 1 | 10 | 0,7 |
-| Kol tabanı (taban servosu gövdesi) | 1 | 60 | 4 |
-| Döner tabla ve omuz servo yuvası | 1 | 50 | 3,5 |
-| Üst kol | 1 | 30 | 2 |
-| Ön kol | 1 | 30 | 2 |
-| Paralel bağ çubukları | 2-3 | 10 | 1 |
-| Tutucu (SG90 yuvası, 2 parmak, ped cebi) | 1 set | 20 | 2 |
-| Servo kolu adaptörleri, ara parçalar | | 10 | 1 |
+| EEZYbotARM MK2, 20 parça (STL'den ölçüldü: 300-440 g, 25-35 saat; `cad/KOL_EEZYBOTARM_MK2.md` 7.4) | 1 set | 370 | 30 |
 | Bant makaraları | 2 | 15 | 1,5 |
 | Motor yuvası ve rulman yatakları | 4 | 25 | 2 |
 | İtici (MG90S yuvası ve kürek) | 1 | 20 | 2 |
 | Alma cebi (V ağızlı, IR yuvalı) | 1 | 20 | 1,5 |
-| **Ara toplam** | | **yaklaşık 300 g** | **yaklaşık 24 saat** |
+| **Ara toplam** | | **yaklaşık 460 g** | **yaklaşık 38 saat** |
 
 ### 6.2 Önerilen (yoksa karton veya ahşapla çözülür)
 
@@ -172,14 +166,14 @@ Süre ve gramlar **tahmin**dir; kol seçilmeden ve parçalar çizilmeden kesinle
 
 | Seçenek | Filament | Baskı süresi | Yeniden baskı payıyla (+%25) |
 |---|---|---|---|
-| Yalnızca zorunlu | 300 g | 24 saat | yaklaşık 30 saat |
-| **Zorunlu + önerilen (önerim)** | **425 g** | **34 saat** | **yaklaşık 42 saat** |
-| Hepsi | 655 g | 50 saat | yaklaşık 62 saat, 1 kg makara gerekir |
+| Yalnızca zorunlu | 460 g | 38 saat | yaklaşık 48 saat |
+| **Zorunlu + önerilen (önerim)** | **585 g** | **48 saat** | **yaklaşık 60 saat**, 1 kg makara |
+| Hepsi | 815 g | 64 saat | yaklaşık 80 saat, 1 kg makara |
 
 ### 6.5 Baskı sırası
 
-1. **5-8 Aralık:** deneme parçası. Ölçülüp tolerans koda işlenir.
-2. **9-12 Aralık:** kol parçaları, makaralar, motor yuvası, itici, alma cebi.
+1. **5-8 Aralık:** deneme parçası ve kolun tutucu seti (014-018, yaklaşık 10 g). MG996R ve 3 cm küple denenir.
+2. **9-13 Aralık:** kol parçaları (yaklaşık 30 saat, 006 yatay kol destekli), makaralar, motor yuvası, itici, alma cebi.
 3. **13-16 Aralık:** hazne, kutu, tutucular, kamera direği.
 4. **Kalan zaman:** isteğe bağlılar ve yeniden baskılar.
 
@@ -190,7 +184,7 @@ Süre ve gramlar **tahmin**dir; kol seçilmeden ve parçalar çizilmeden kesinle
 ## 7. Açık konular
 
 - [ ] Yazıcının tam modeli, filament durumu, arkadaşın müsait günleri
-- [ ] Açık kaynak kol seçimi (MG996R uyumu, lisans, parça listesi)
+- [x] Açık kaynak kol seçimi: EEZYbotARM MK2 (`cad/KOL_EEZYBOTARM_MK2.md`); STL'ler ölçüldü (Bölüm 7)
 - [ ] 12 V 5 A fişli adaptör
 - [ ] Eldeki ESP32 ve OLED'in modeli
 - [ ] Kulüp desteği

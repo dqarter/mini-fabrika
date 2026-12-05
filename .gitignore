@@ -1,2 +1,5 @@
 node_modules
 dist
+
+# İndirilen üçüncü taraf STL paketleri (lisansları kendi sayfalarında)
+cad/vendor/

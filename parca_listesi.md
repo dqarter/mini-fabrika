@@ -50,7 +50,7 @@ Elde mevcut (alınmayacak): 1 ESP32, 1 OLED ekran, 2 breadboard.
 | [ ] PLA filament, yaklaşık 400-500 g | | 0-600 | Arkadaşta varsa 0 |
 | [ ] 3 cm ahşap küp, iki renk (kırtasiye / hobi mağazası) | 10-20 | 30-100 | YOLOv8 veri seti hemen başlar, baskı beklenmez |
 | [ ] İnce sünger bant veya kauçuk ped | 1 | 20-50 | Tutucu parmaklarına, ahşap küp kaymasın |
-| [ ] Açık kaynak kolun ek donanımı (vida, somun, rulman veya bilye) | | 50-200 | Seçilen STL setinin kendi parça listesinden; nalbur |
+| [ ] EEZYbotARM MK2 donanımı: M4/M3/M6 vida ve nylon somun, M4 saplama, 606zz rulman, 6 mm bilye | | 100-250 | Liste `cad/KOL_EEZYBOTARM_MK2.md` Bölüm 3; nalbur ve rulmancı |
 
 ### Ödünç veya evde varsa alınmaz
 
@@ -68,7 +68,7 @@ Elde mevcut (alınmayacak): 1 ESP32, 1 OLED ekran, 2 breadboard.
 
 Robot kol, bant makaraları ve motor yuvası, bant yan kılavuzları, itici, alma cebi, sağlam haznesi, bozuk kutusu, sensör tutucuları, kamera direği, test küpleri (sağlam ve hatalı örnekler).
 
-Robot kol sıfırdan çizilmez: MG996R için kanıtlanmış açık kaynak bir kol seçilip yalnızca tutucu ve taban uyarlanır. Seçilen tasarımın lisansı ve parça listesi kendi sayfasından kontrol edilir.
+Robot kol: EEZYbotARM MK2 (daGHIZmo, CC BY-NC) basılır; ayrıntı `cad/KOL_EEZYBOTARM_MK2.md`.
 
 İsteğe bağlı: acil durdurma butonu, sigorta (yuva ve cam sigorta).
 
