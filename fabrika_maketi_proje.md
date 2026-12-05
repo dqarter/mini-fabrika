@@ -94,7 +94,36 @@ Elektrik notları: IR20 (5 V) sensör çıkışları gerilim bölücüyle 3,3 V'
 
 Parça listesi ve fiyatlar: `parca_listesi.md`.
 
-Henüz belirlenmeyen: itici, alma cebi, kol tabanı ve haznenin koordinatları (Bölüm 6). Simülasyonda doğrulanıp yazılacak.
+Kompakt yerleşimin koordinatları 2A.4'tedir (simülasyonda doğrulandı, 2026-12-05).
+
+### 2A.4 Kompakt yerleşim koordinatları (simülasyon ve fiziksel maket)
+
+Koordinat sistemi Bölüm 6 ile aynıdır (cm, merkez 0, üst kenar z eksi). Değerler `src/config.js` ile birebir aynıdır. Bölüm 6 tam tesis tasarımıdır; kompakt kapsamda geçerli değildir.
+
+| Nesne | x | z | y | Not |
+|---|---|---|---|---|
+| Konveyör (raylar dahil) | -25, 15 | -17, -11 | 0, 3 | bant z[-16, -12], ürün çizgisi z = -14, bant üstü y = 3, hız 6 cm/s |
+| Bant motoru (redüktörlü) | 12.6, 15 | -11, -4.6 | 0.5, 3 | makara ekseni x = 13.8, bandın +z yanında |
+| İstasyon (kamera + IR + itici) | -5 | -14 | | ürün burada durur |
+| IR20 (yansımalı, aşağı bakar) | -5 | -14 | 9 | konsol direği x[-1.6, -0.8], z[-19.4, -18.6], y 0-10 |
+| İtici (SG90 + krank-kayar) | -6, -4 | -19.6, -16.2 | 0, 8.5 | mil z = -17.3; krank 2.8, biyel 3.5; kürek 2.6 x 0.8 x 2, ön yüz z -16.2 → -10.6 |
+| Alma cebi | -7.2, -2.8 | -12, -6.7 | 2, 3.5 | platform bant hizasında (y 3); huni z[-11.7, -10.6]; alçak dayama z[-7, -6.7]; ürün merkezi (-5, -8.8) |
+| Cep IR20 | -2.2 | -8.8 | 3 | cebin +x yanında, yana bakar |
+| Webcam | -11, -9 | -19, -18 | 0, 17.5 | kafa (-10, 16.5, -18.8), istasyona bakar |
+| Bozuk kutusu | 15.3, 21.3 | -17.5, -10.5 | 0, 3.5 | bant sonunda; -x duvarı alçak (1.5) |
+| Robot kol tabanı (EEZYbotARM MK2) | -5 | 15 | 0 | taban r 4.5; omuz y = 10; cebe 23.8 cm, hazneye ~23 cm |
+| Sağlam haznesi | -26.5, -15.5 | -6.5, 3 | 0, 5 | kol 4 noktaya sırayla bırakır (orta ± 2.2, ± 2) |
+| Kontrol odası | 23, 34.5 | -19, 19 | 0, 6.4 | iki ESP32, L298N, INA219, MPU6050, DHT22; kapakta fan, OLED, buzzer, LED; batı duvarında kapı z[8, 12] |
+
+Bölge zeminleri: üretim hattı x[-30, 22] z[-20, -6.5] (görüntü izleme bölümü x[-9, 1]), robot kol x[-30, 8] z[-6.5, 19], kontrol odası x[22.5, 35].
+
+Kol sınırları (STL'den tahmin, baskıdan sonra ölçülecek): taban 67.5-157.5 derece (2:1 dişliyle ~90 derece), ana kol 30-150 derece, ön kol mutlak -75 ile 30 derece. Cep alma noktası (tcp y 4.6) bu sınırların içinde, ön kol -67.7 derece; cebe en az 23.8 cm uzaklık bu yüzden gerekir.
+
+Akış kuralları (ESP32 #1 yazılımı):
+- Ürün ışına girince bant, ürün ortalanacak kadar ilerleyip durur (IR20 süre kalibrasyonu).
+- OK kararı: cep boşsa itilir. Cep doluysa bant istasyonda bekler, kol cebi boşaltınca itilir.
+- HATALI kararı ya da 5 sn içinde karar gelmemesi: bant devam eder, ürün bozuk kutusuna düşer.
+- Cep IR'ı "dolu" bildirince PC kola `depo/komut {kol: 'A', hedef: 'hazne'}` gönderir. Tutulamazsa 2 kez yeniden dener, sonra arıza bildirir.
 
 ---
 

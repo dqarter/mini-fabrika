@@ -1,104 +1,81 @@
 import { describe, expect, it } from 'vitest';
-import { ARM, ARM_A, ARM_B, STORAGE } from '../src/config.js';
-import { armSegments, ik } from '../src/core/armKinematics.js';
-import { EventBus } from '../src/core/eventBus.js';
-import { sceneObstacles } from '../src/core/obstacles.js';
-import { Sim } from '../src/core/sim.js';
-import { Esp32Depo } from '../src/mock/esp32Depo.js';
+import { ARM, BELT, CONVEYOR, DEFECT_BOX, GOOD_BIN, IR, POCKET, PUSHER, ROOM, WEBCAM } from '../src/config.js';
+import { fk } from '../src/core/armKinematics.js';
+import { Esp32Arm } from '../src/mock/esp32Arm.js';
 
-// Kol bağlantıları (omuz-dirsek, dirsek-bilek) planlanan tüm yollar boyunca sahne engellerine çarpmamalı.
-// Bağlantı kesiti: dikeyde ±0.7 (levha 1.3 cm), yanal ±1.5 (iki levha + servo, yaklaşık 2.9 cm). Yanal yön
-// kolun dönme düzlemine dik yatay eksendir (yaw'ın yan vektörü).
-const LINK_THICK = 0.7, LINK_LATERAL = 1.5;
-const GRIPPER_THICK = 0.7, GRIPPER_LATERAL = 1.3;
-const MARGIN = 0.1;
-const obstacles = sceneObstacles();
+// Kol bağlantıları ve tutucu, planlanan tüm yollar boyunca sahne nesnelerine çarpmamalı.
+// Bağlantı kesiti: dikey ±0.8, yanal ±1.0 (MK2 kolları ~1.6 cm). Tutucu: açık parmaklar dahil yanal ±(yarım açıklık
+// + parmak kalınlığı), dikey ±parmak genişliği/2; parmak uçları tcp'nin yarım parmak boyu ötesindedir.
+const LINK = { vert: 0.8, lat: 1.0 };
+const GRIP = { vert: ARM.fingers.width / 2, lat: ARM.fingers.openHalf + ARM.fingers.thickness + 0.2 };   // +0.2: tutucu gövdesi parmaklardan geniş
+const MARGIN = 0.2;
+
+const box = (name, b) => ({ name, ...b });
+const C = CONVEYOR, g = BELT.guide, gy = [C.beltTopY, C.beltTopY + g.height];
+const obstacles = [
+  box('konveyor', { x: C.x, z: [C.rails.zA[0], C.rails.zB[1]], y: [0, C.beltTopY] }),
+  ...g.minusZ.map((x) => box('kilavuz-', { x, z: [C.beltZ[0] - g.thickness, C.beltZ[0]], y: gy })),
+  ...g.plusZ.map((x) => box('kilavuz+', { x, z: [C.beltZ[1], C.beltZ[1] + g.thickness], y: gy })),
+  box('motor', { x: [C.motor.axisX - C.motor.can.radius, C.motor.axisX + C.motor.can.radius], z: [C.motor.gearbox.z[0], C.motor.cap.z[1]], y: [0, C.motor.axisY + C.motor.can.radius] }),
+  box('cep_platform', POCKET.platform),
+  box('cep_huni', { x: [POCKET.platform.x[0] - POCKET.funnel.thickness, POCKET.platform.x[1] + POCKET.funnel.thickness], z: POCKET.funnel.z, y: POCKET.funnel.y }),
+  box('cep_dayama', POCKET.stop),
+  box('ir_direk', IR.post), box('ir_kol_z', IR.armZ), box('ir_kol_x', IR.armX),
+  box('itici_kaide', PUSHER.pedestal),
+  box('itici_servo', { x: [PUSHER.shaft.x - 1.5, PUSHER.shaft.x + 1.5], z: [PUSHER.pedestal.z[0], PUSHER.shaft.z + 0.6], y: [PUSHER.servoBaseY, PUSHER.servoBaseY + 3.2] }),
+  box('webcam', { x: [WEBCAM.base.x - 1.5, WEBCAM.headPos[0] + 1.5], z: [-20, WEBCAM.base.z + 1], y: [0, WEBCAM.headPos[1] + 1.5] }),
+  box('bozuk_kutu', DEFECT_BOX),
+  ...[[GOOD_BIN.x, [GOOD_BIN.z[0], GOOD_BIN.z[0] + GOOD_BIN.wall]], [GOOD_BIN.x, [GOOD_BIN.z[1] - GOOD_BIN.wall, GOOD_BIN.z[1]]],
+    [[GOOD_BIN.x[0], GOOD_BIN.x[0] + GOOD_BIN.wall], GOOD_BIN.z], [[GOOD_BIN.x[1] - GOOD_BIN.wall, GOOD_BIN.x[1]], GOOD_BIN.z]]
+    .map(([x, z]) => box('hazne_duvar', { x, z, y: GOOD_BIN.y })),
+  box('oda', ROOM.box),
+];
 
 function dist(p, b) {
-  // Döndürülmüş kutular (raflar) için noktayı kutunun yerel çerçevesine çevir
-  const q = b.frame ? (({ lx, lz }) => ({ x: lx, z: lz }))(b.frame.toLocal(p.x, p.z)) : { x: p.x, z: p.z };
-  const dx = Math.max(b.x[0] - q.x, 0, q.x - b.x[1]);
+  const dx = Math.max(b.x[0] - p.x, 0, p.x - b.x[1]);
   const dy = Math.max(b.y[0] - p.y, 0, p.y - b.y[1]);
-  const dz = Math.max(b.z[0] - q.z, 0, q.z - b.z[1]);
+  const dz = Math.max(b.z[0] - p.z, 0, p.z - b.z[1]);
   return Math.hypot(dx, dy, dz);
 }
 
-// armId'nin kendi taban kutusu ve hedef istasyonu hariç kolun hangi engellere ne kadar yaklaştığı
-function clearance(spec, q, ignore) {
-  const segs = armSegments(spec, q);
-  const side = { x: Math.sin(q.yaw), z: Math.cos(q.yaw) };          // yan eksen (dönme düzlemine dik, yatay)
+// Bir pozda en kötü pay ve hangi nesneye
+function clearance(q) {
+  const p = fk(q);
+  const f = { x: Math.cos(q.yaw), z: -Math.sin(q.yaw) }, side = { x: Math.sin(q.yaw), z: Math.cos(q.yaw) };
+  const tip = { x: p.tcp.x + f.x * ARM.fingers.length / 2, y: p.tcp.y, z: p.tcp.z + f.z * ARM.fingers.length / 2 };
+  const segs = [[p.shoulder, p.elbow, LINK], [p.elbow, p.wrist, LINK], [p.wrist, tip, GRIP]];
   let worst = { margin: Infinity, who: '' };
-  segs.forEach(([a, b], si) => {
-    const r = si < 2 ? LINK_THICK : GRIPPER_THICK, lat = si < 2 ? LINK_LATERAL : GRIPPER_LATERAL;
+  for (const [a, b, k] of segs) {
     for (let i = 0; i <= 16; i++) {
       const u = i / 16, c = { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, z: a.z + (b.z - a.z) * u };
-      for (const k of [-lat, 0, lat]) {
-        const p = { x: c.x + side.x * k, y: c.y, z: c.z + side.z * k };
+      for (const l of [-k.lat, 0, k.lat]) for (const v of [-k.vert, 0, k.vert]) {
+        const s = { x: c.x + side.x * l, y: c.y + v, z: c.z + side.z * l };
         for (const o of obstacles) {
-          if (ignore(o, si)) continue;
-          const m = dist(p, o) - r;
+          const m = dist(s, o);
           if (m < worst.margin) worst = { margin: m, who: o.name };
         }
       }
     }
-  });
-  return worst;
-}
-
-const rackNames = STORAGE.racks.flatMap((r) => STORAGE.shelfTops.map((_, i) => `${r.id}${i + 1}`));
-
-// Görevin tüm işlemlerini örnekleyip en kötü payı döndür
-function sweepTask(depo, kol, hedef) {
-  const arm = depo.arms[kol];
-  const ops = kol === 'A' ? depo._planA(arm, hedef) : depo._planB(arm, hedef);
-  const own = `kol${kol}_taban`;
-  // Gripper (bilek-tcp) hedef istasyona girer: o istasyonun nesnelerini yok say. Bağlantılar için sayma.
-  const target = kol === 'A' ? ['ok_', 'tampon_plaka'] : ['tampon_plaka', `raf${hedef?.[0]}_`];
-  const ignore = (o, si) => o.name === own || (si === 2 && target.some((t) => o.name.startsWith(t)));
-  let q = { ...arm.spec.home };
-  let worst = { margin: Infinity, who: '', op: '' };
-  ops.forEach((op, k) => {
-    const m = depo._motion(arm.spec, op, q);          // firmware ile aynı hareket üretimi
-    if (m?.error) throw new Error(`${kol}->${hedef} op ${k} (${op.type}): ${m.error}`);
-    if (!m) return;
-    for (let i = 0; i <= 30; i++) {
-      const c = clearance(arm.spec, m.at((m.duration * i) / 30), ignore);
-      if (c.margin < worst.margin) worst = { ...c, op: `${k}:${op.type}` };
-    }
-    q = m.at(m.duration);
-  });
-  return worst;
-}
-
-describe('Kol bağlantıları sahne engellerine çarpmaz', () => {
-  const sim = new Sim();
-  const bus = new EventBus(sim);
-  const depo = new Esp32Depo({ sim, bus, hw: { setArm() {}, gripHalf: () => 1.5, bufferOccupied: () => false } });
-
-  it('Kol A: OK kutusu -> tampon', () => {
-    const w = sweepTask(depo, 'A', 'tampon');
-    expect(`${w.who} @op ${w.op} pay=${w.margin.toFixed(2)}`).toMatch(/pay=(?!-)/);
-  });
-
-  for (const cell of rackNames) {
-    it(`Kol B: tampon -> ${cell}`, () => {
-      const w = sweepTask(depo, 'B', cell);
-      expect(`${w.who} @op ${w.op} pay=${w.margin.toFixed(2)}`).toMatch(/pay=(?!-)/);
-    });
   }
+  return worst;
+}
 
-  it('dinlenme pozları engellerle çakışmaz', () => {
-    for (const [kol, spec] of [['A', ARM_A], ['B', ARM_B]]) {
-      const c = clearance(spec, spec.home, (o) => o.name === `kol${kol}_taban`);
-      expect(c.margin).toBeGreaterThanOrEqual(MARGIN);
-    }
-  });
-
-  it('tarama gerçekten çalışıyor: bilinen çakışmayı (kol bir rafın içinden) yakalar', () => {
-    const q = ik(ARM_B, { x: -26, y: 4, z: 11 });              // raf A tablasının içi
-    expect(q.error).toBeUndefined();
-    const c = clearance(ARM_B, q, (o) => o.name === 'kolB_taban');
-    expect(c.margin).toBeLessThan(MARGIN);
-    void ARM;
+describe('Kol yolu çarpışma payı', () => {
+  it('cep -> hazne görevinin tüm hareketleri sahne nesnelerinden uzak kalır', () => {
+    [0, 1, 2, 3].forEach((slot) => {
+      let q = { ...ARM.home };
+      let worst = { margin: Infinity };
+      Esp32Arm.plan(slot).forEach((op, k) => {
+        const m = Esp32Arm.motion(op, q);
+        if (!m) return;
+        for (let i = 0; i <= 30; i++) {
+          const c = clearance(m.at((m.duration * i) / 30));
+          if (c.margin < worst.margin) worst = { ...c, op: `${k}:${op.type}` };
+        }
+        q = m.at(m.duration);
+      });
+      expect(worst.margin, `bırakma noktası ${slot}: ${worst.who} (${worst.op})`).toBeGreaterThan(MARGIN);
+    });
   });
 });
+

@@ -37,19 +37,6 @@ export function woodTexture() {
   });
 }
 
-export function rackWoodTexture() {
-  return canvasTexture(256, 256, (g, w, h) => {
-    const r = rng(11);
-    g.fillStyle = '#b08050'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 70; i++) {
-      const y = r() * h;
-      g.strokeStyle = `rgba(80,48,20,${0.05 + r() * 0.12})`;
-      g.lineWidth = 0.5 + r() * 1.5;
-      g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(w * 0.3, y + 4, w * 0.6, y - 4, w, y); g.stroke();
-    }
-  });
-}
-
 // Bant yüzeyi: lastik doku + enine çıtalar. U yönü bant boyunca (cm başına bir tekrar aralığı)
 export function beltTexture(lengthCm, widthCm) {
   const ppc = CONVEYOR.texturePxPerCm;
@@ -94,7 +81,7 @@ export function zoneTexture(zone) {
   });
 }
 
-// Küçük etiket (raf numarası, kutu adı vb.)
+// Küçük etiket (kutu adı, kart adı vb.)
 export function labelTexture(text, { bg = '#f2f2f2', fg = '#111', w = 128, h = 48, font = 'bold 30px Arial' } = {}) {
   return canvasTexture(w, h, (g) => {
     g.fillStyle = bg; g.fillRect(0, 0, w, h);
@@ -144,7 +131,6 @@ export function createMaterials() {
     });
   });
   M.wood.map = woodTexture();
-  M.rackWood.map = rackWoodTexture();
   return M;
 }
 

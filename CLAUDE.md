@@ -15,7 +15,7 @@ Kullanıcıyla Türkçe konuşun. Kod, değişken ve dosya adları İngilizce, y
 - 1 birim = 1 cm. Merkez (0, 0, 0).
 - X: -35 ile 35, Z: -20 ile 20, Y: yukarı.
 - Üst kenar Z eksi, alt kenar Z artı.
-- Tüm nesne yerleşimleri `fabrika_maketi_proje.md` Bölüm 6'daki tablodan alınır. Tabloyu değiştirirseniz spesifikasyonu da güncelleyin.
+- Tüm nesne yerleşimleri `fabrika_maketi_proje.md` Bölüm 2A.4'teki kompakt tablodan alınır (Bölüm 6 eski tam tesis tasarımıdır). Tabloyu değiştirirseniz spesifikasyonu da güncelleyin.
 
 ## Mimari kuralları
 

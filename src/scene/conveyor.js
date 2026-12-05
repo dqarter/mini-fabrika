@@ -47,8 +47,8 @@ export function createConveyor(scene, M) {
   range(scene, { x: [topX0, topX1], z: C.beltZ, y: [C.beltTopY - C.beltThickness, C.beltTopY] }, M.rubber, 0);
   range(scene, { x: [topX0, topX1], z: C.beltZ, y: [C.returnY, C.returnY + C.beltThickness] }, M.rubber, 0);
 
-  const tex = beltTexture(36, beltWidth);
-  tex.repeat.set(topLen / 36, 1);
+  const tex = beltTexture(C.textureTileCm, beltWidth);
+  tex.repeat.set(topLen / C.textureTileCm, 1);
   const beltMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.92, metalness: 0 });
   const top = new THREE.Mesh(new THREE.PlaneGeometry(topLen, beltWidth), beltMat);
   top.rotation.x = -Math.PI / 2;
@@ -74,10 +74,11 @@ export function createConveyor(scene, M) {
   [[m.bracket.x[0] + 0.4, m.bracket.z[0] + 0.4], [m.bracket.x[1] - 0.4, m.bracket.z[1] - 0.4]]
     .forEach(([x, z]) => screw(scene, M, [x, m.bracket.y[1], z], 'y', 0.25));
 
-  // Yan kılavuzlar: ürünün bant dışına kaymasını önler (fizik gövdesi config ile aynı)
+  // Yan kılavuzlar: ürünün bant dışına kaymasını önler; istasyonda itici ve cep boşlukları (fizik gövdesi config ile aynı)
   const gd = BELT.guide;
-  gd.segments.forEach((xs) => [[C.beltZ[0] - gd.thickness, C.beltZ[0]], [C.beltZ[1], C.beltZ[1] + gd.thickness]].forEach((z) =>
-    range(scene, { x: xs, z, y: [C.rails.y[1], C.beltTopY + gd.height] }, M.aluminum, 0.05)));
+  const guide = (xs, z) => range(scene, { x: xs, z, y: [C.rails.y[1], C.beltTopY + gd.height] }, M.aluminum, 0.05);
+  gd.minusZ.forEach((xs) => guide(xs, [C.beltZ[0] - gd.thickness, C.beltZ[0]]));
+  gd.plusZ.forEach((xs) => guide(xs, [C.beltZ[1], C.beltZ[1] + gd.thickness]));
 
   // Ray üst vidaları
   for (let x = rx0 + 3; x < rx1; x += 8) {

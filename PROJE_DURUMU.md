@@ -10,7 +10,7 @@ Ayrıntılar: kapsam `fabrika_maketi_proje.md` Bölüm 2A, alışveriş `parca_l
 
 | Konu | Durum |
 |---|---|
-| 3D simülasyon (dijital ikiz) | Aşama 1-6 bitti: sahne, bant, sahte YOLOv8, ayırma, iki robot kol, kol koordinasyonu. 75 test geçiyor |
+| 3D simülasyon (dijital ikiz) | Kompakt düzene çevrildi (5 Aralık): bant, istasyon (kamera + IR + itici), alma cebi, tek MK2 kol, sağlam haznesi, bozuk kutusu, kontrol odası (statik). 34 test geçiyor. Sırada: oda sensörlerinin canlanması, web paneli |
 | Fiziksel maket kapsamı | Karar verildi: tek robot kol, tek itici, 3 bölge, **2 ESP32** |
 | Parça siparişi | Robolink sepeti (kullanıcı hesabında) **3.894,00 TL**. Sipariş hoca görüşmesinden sonra, en geç pazartesi |
 | 12 V adaptör | Bulunacak (fişli, 12 V 5 A) |
@@ -37,7 +37,7 @@ Zaman daralırsa düşenler (sırayla): kapı sensörü, fan.
 
 Çıkarılanlar (4 Aralık revizyonu): alev sensörü, MQ-2, röle, üçüncü ESP32. Yangın senaryosu panelden ve simülasyondan gösterilir.
 
-Yalnızca simülasyonda: ikinci kol, tampon, pres, besleme magazini, raflar.
+Simülasyon da aynı kompakt düzene çevrildi (5 Aralık, spesifikasyon 2A.4). Tam tesis sürümü (ikinci kol, tampon, pres, besleme magazini, raflar) git geçmişinde durur (commit 21619e6).
 
 | Kart | Görev |
 |---|---|
@@ -188,17 +188,17 @@ Süre ve gramlar **tahmin**dir; kol seçilmeden ve parçalar çizilmeden kesinle
 - [ ] 12 V 5 A fişli adaptör
 - [ ] Eldeki ESP32 ve OLED'in modeli
 - [ ] Kulüp desteği
-- [ ] Kol, alma cebi ve haznenin yerleşimi (simülasyonda doğrulanacak, spesifikasyon Bölüm 6 koordinatları)
+- [x] Kol, alma cebi ve haznenin yerleşimi (simülasyonda doğrulandı, spesifikasyon 2A.4)
 - [ ] Spesifikasyon ve plan değişiklikleri commit edilmedi
 
 ---
 
 ## 8. Hoca görüşmesi: kısa savunma metni
 
-Görüşmede önce 3D dijital ikiz çalıştırılarak gösterilir (bant, YOLOv8 kararı, ayırma, iki kol, depo), sonra şu maddeler anlatılır:
+Görüşmede önce 3D dijital ikiz çalıştırılarak gösterilir (bant, YOLOv8 kararı, itici, alma cebi, kol, hazne), sonra şu maddeler anlatılır:
 
-1. **Tam tesis tasarlandı ve simülasyonda çalışıyor.** İki kollu, presli, raflı tesisin tamamı 3D dijital ikizde fizik motoru ve ters kinematikle çalışıyor; 75 otomatik test geçiyor. Tasarımın bütünü buradan değerlendirilebilir.
+1. **Tasarım önce simülasyonda doğrulandı.** İki kollu, presli, raflı tam tesis 3D dijital ikizde fizik motoru ve ters kinematikle çalıştırıldı. Teslim kapsamı belirlenince dijital ikiz makete birebir uyan kompakt düzene indirildi; kolun erişimi, cebin ve haznenin yeri simülasyonda hesaplandı. 34 otomatik test geçiyor.
 2. **Fiziksel makette kapsam yönetimi yaptım.** 27 günlük süre ve öğrenci bütçesiyle tam tesisi fiziksel kurmak yerine, uçtan uca çalışan bir alt küme seçtim: üretim hattı, görüntü işlemeyle kalite denetimi, tek robot kol ve izlenen server odası. Maliyet yaklaşık 5.000 TL.
 3. **Projenin özü korunuyor.** Ürün banttan gelir, YOLOv8 karar verir, sağlam ürünü robot kol alıp hazneye koyar, hatalı ürün ayrılır. Deprem sensörü, enerji ölçümü ve kontrollü oda (sıcaklık, fan, kapı) gerçek sensörlerle çalışır.
-4. **Fiziksel maket ile dijital ikiz aynı arayüzü kullanır.** Aynı MQTT konuları ve aynı web paneli hem maketi hem simülasyonu yönetir; makette olmayan modüller (ikinci kol, pres, raflar) simülasyonda çalışmaya devam eder.
+4. **Fiziksel maket ile dijital ikiz aynı arayüzü kullanır.** Aynı MQTT konuları ve aynı web paneli hem maketi hem simülasyonu yönetir; simülasyon maketle aynı yerleşimi ve aynı akış kurallarını kullanır.
 5. **Riskli parçalar bilinçli çıkarıldı.** Sunum ortamında alev ve gaz kullanmamak için alev ve duman sensörleri çıkarıldı; yangın senaryosu panelden tetiklenip sistemin tepkisi (hat durur, alarm çalar, kayıt düşer) gösterilir. Kol, kanıtlanmış açık kaynak bir tasarımdan uyarlanarak mekanik risk azaltıldı.

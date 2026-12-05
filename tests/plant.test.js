@@ -1,77 +1,77 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { STORAGE } from '../src/config.js';
-import { cellPoint } from '../src/mock/esp32Depo.js';
-import { buildFullPlant } from './plantHarness.js';
+import { DEFECT_BOX, GOOD_BIN, IR, PRODUCT } from '../src/config.js';
+import { buildPlant } from './plantHarness.js';
 
-// Tüm tesis, gerçek fizik, IK ve servo hızlarıyla (görsel yok): besleme -> denetim -> ayırma -> Kol A -> tampon -> Kol B -> raf.
-// Sınıflama doğruluğu %100 (hata kaynağı model olmasın). Bu testler kolların koordinasyonunu doğrular.
-describe('Tam tesis (handshake ve kol koordinasyonu)', () => {
+// Kompakt tesis, gerçek fizik, IK ve servo hızlarıyla (görsel yok). Sınıflama doğruluğu %100 (hata kaynağı model olmasın).
+const inside = (t, b) => t.x > b.x[0] && t.x < b.x[1] && t.z > b.z[0] && t.z < b.z[1] && t.y < b.y[1];
+
+describe('Kompakt tesis: karışık üretim', () => {
   let w;
+  const centering = [];
   beforeAll(async () => {
-    w = await buildFullPlant({ seed: 9, defectRate: 0.3, accuracy: 1 });
+    w = await buildPlant({ seed: 9, defectRate: 0.3, accuracy: 1 });
+    // Bant durduğunda istasyondaki ürünün ışına göre konumu
+    w.bus.subscribe('fabrika/konveyor/durum', ({ olay }) => {
+      if (olay !== 'bant_durdu') return;
+      for (const rec of w.flow.items.keys()) {
+        const t = rec.body.translation();
+        if (Math.abs(t.x - IR.x) < PRODUCT.size[0]) centering.push(t.x - IR.x);
+      }
+    });
     w.line.start();
-    w.run(320);
-  }, 300000);
+    w.run(120);
+  }, 120000);
 
-  it('tüm OK ürünler raflara yerleşir (9 hücre dolar), arıza olmaz', () => {
-    const s = w.storage.snapshot();
-    expect(s.fault).toBeNull();
-    expect(s.stored).toBe(STORAGE.racks.length * STORAGE.shelfTops.length);
-    expect(Object.values(s.racks).every((v) => v !== null)).toBe(true);
+  it('OK ürünler cebe, oradan kol ile sağlam haznesine; hatalılar bozuk kutusuna. Yanlış kutu yok', () => {
+    const c = w.line.counters;
+    expect(c.ok).toBeGreaterThan(10);
+    expect(c.hatali).toBeGreaterThan(2);
+    expect(w.flow.wrongBin.count).toBe(0);
+    expect(w.flow.stats.ok).toBeGreaterThanOrEqual(c.cep - 1);        // biri yolda olabilir
+    expect(w.flow.stats.hatali).toBeGreaterThanOrEqual(c.bozuk - 1);
+    expect(c.zaman_asimi).toBe(0);
   });
 
-  it('her ürün fiziksel olarak kendi raf hücresinde durur (kimlikle eşleşir)', () => {
-    const racks = w.storage.snapshot().racks;
-    const byId = new Map([...w.flow.items].map(([rec, info]) => [info.id, rec]));
-    for (const [cell, id] of Object.entries(racks)) {
-      const rec = byId.get(id);
-      expect(rec, `${cell} içindeki ürün #${id} sahnede yok`).toBeTruthy();
-      const t = rec.body.translation(), c = cellPoint(cell);
-      const level = Number(cell.slice(1)) - 1;
-      expect(Math.hypot(t.x - c.x, t.z - c.z), `${cell} merkezden sapma`).toBeLessThan(2);
-      expect(Math.abs(t.y - (STORAGE.shelfTops[level] + STORAGE.productOffsetY)), `${cell} tabla yüksekliği`).toBeLessThan(0.6);
+  it('kol her cep ürününü taşır, arıza olmaz', () => {
+    expect(w.armCtrl.fault).toBeNull();
+    expect(w.armCtrl.carried).toBeGreaterThanOrEqual(w.line.counters.cep - 1);
+    expect(w.events.some((e) => e.durum === 'hata')).toBe(false);
+  });
+
+  it('bant ürünü IR noktasında ortalar (±0.4 cm)', () => {
+    expect(centering.length).toBeGreaterThan(10);
+    centering.forEach((d) => expect(Math.abs(d)).toBeLessThan(0.4));
+  });
+
+  it('kutudaki ürünler kutunun içinde ve yatay durur (üst üste yığılmaz)', () => {
+    for (const [rec, info] of w.flow.items) {
+      if (!info.bin) continue;
+      const t = rec.body.translation();
+      expect(inside(t, info.bin === 'ok' ? GOOD_BIN : DEFECT_BOX)).toBe(true);
+      if (info.bin === 'ok') expect(t.y).toBeLessThan(GOOD_BIN.wall + PRODUCT.size[1]);
     }
   });
 
-  it('OK ürünler OK kutusuna, hatalı ürünler hatalı kutusuna: yanlış kutu yok', () => {
-    expect(w.flow.wrongBin.count).toBe(0);
-    expect(w.flow.stats.hatali).toBeGreaterThan(0);              // karışık üretim denendi
-  });
-
-  it('iki kol tampon bölgesine aynı anda girmez', () => {
-    expect(w.metrics.zoneSamples).toBeGreaterThan(1000);
-    expect(w.metrics.zoneOverlapSamples).toBe(0);
-  });
-
-  it('iki kolun bağlantıları birbirine yaklaşmaz (en az 3.5 cm merkez mesafesi)', () => {
-    expect(w.metrics.minArmDistance).toBeGreaterThan(3.5);
-  });
-
-  it('OK çıkış bandında aynı anda en çok bir ürün bulunur (tıkanma olmaz)', () => {
-    expect(w.metrics.maxTray).toBeLessThanOrEqual(1);
-  });
-
-  it('depo dolunca besleme durur ve "depo_dolu" bildirilir', () => {
-    const fedAtFull = w.line.counters.birakilan;
-    expect(w.events.some((e) => e.olay === 'depo_dolu')).toBe(true);
-    w.run(30);
-    expect(w.line.counters.birakilan).toBe(fedAtFull);           // 30 sn daha geçti, yeni ürün bırakılmadı
-  });
-
-  it('tampon boştur ve kollar evdedir', () => {
-    expect(w.physics.bufferOccupied()).toBe(false);
-    expect(w.depo.zoneOwner).toBeNull();
-    expect(w.depo.arms.A.busy || w.depo.arms.B.busy).toBe(false);
+  it('kol cepteki ürünü hazneye bırakırken ürün yön değiştirmez (yatay kalır)', () => {
+    const tilted = [...w.flow.items.keys()].filter((rec) => {
+      const q = rec.body.rotation();
+      return Math.hypot(q.x, q.z) > Math.sin((10 * Math.PI) / 360);   // 10 dereceden fazla eğik
+    });
+    expect(tilted.filter((r) => w.flow.items.get(r).bin === 'ok')).toHaveLength(0);
   });
 });
 
-describe('Tam tesis: yalnızca OK ürünler', () => {
-  it('hiç hatalı ürün yokken de akış kilitlenmez; 9 ürün sırayla yerleşir', async () => {
-    const p = await buildFullPlant({ seed: 4, defectRate: 0, accuracy: 1 });
+describe('Kompakt tesis: model yanıt vermiyor', () => {
+  it('zaman aşımıyla bütün ürünler bozuk kutusuna gider, cep boş kalır', async () => {
+    const p = await buildPlant({ seed: 2, defectRate: 0, vision: { inspect() {} } });
     p.line.start();
-    p.run(240);
-    expect(p.storage.snapshot().fault).toBeNull();
-    expect(p.storage.stored).toBeGreaterThanOrEqual(8);
-    expect(p.metrics.zoneOverlapSamples).toBe(0);
-  }, 300000);
+    p.run(40);
+    expect(p.line.counters.zaman_asimi).toBeGreaterThanOrEqual(2);
+    expect(p.line.counters.cep).toBe(0);
+    expect(p.flow.stats.ok).toBe(0);
+    expect(p.flow.stats.hatali).toBeGreaterThanOrEqual(2);
+    expect(p.physics.pocketOccupied()).toBe(false);
+    const stops = p.events.filter((e) => e.olay === 'urun_yonlendirildi');
+    stops.forEach((e) => expect(e.neden).toBe('zaman_asimi'));
+  }, 60000);
 });

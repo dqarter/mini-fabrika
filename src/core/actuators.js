@@ -42,10 +42,10 @@ export class BeltMotor {
   }
 }
 
-// Krank-kayar mekanizma: servo açısından kızak x konumu (cm). Açı derece.
-// cfg: { shaftX, shaftZ, radius, rodLength }
-export function crankSliderX(angleDeg, { shaftX, radius, rodLength }) {
+// Krank-kayar mekanizma: servo açısından kızak pimi konumu (kayma ekseni boyunca, cm). Açı derece.
+// a = 0'da krank ucu kayma yönündedir (en ileri konum). cfg: { shaft (mil konumu, kayma ekseninde), radius, rodLength }
+export function crankSlider(angleDeg, { shaft, radius, rodLength }) {
   const a = (angleDeg * Math.PI) / 180;
   const s = radius * Math.sin(a);
-  return shaftX + radius * Math.cos(a) + Math.sqrt(rodLength * rodLength - s * s);
+  return shaft + radius * Math.cos(a) + Math.sqrt(rodLength * rodLength - s * s);
 }
