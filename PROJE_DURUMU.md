@@ -17,7 +17,7 @@ Ayrıntılar: kapsam `fabrika_maketi_proje.md` Bölüm 2A, alışveriş `parca_l
 | 3D baskı | Plan hazır (Bölüm 6). Servo yuvası deneme parçası çizildi (`cad/stl/servo_test.stl`). Yazıcı modeli ve arkadaşın müsaitliği sorulacak |
 | Robot kol tasarımı | EEZYbotARM MK2 seçildi (3 MG996R + SG90, CC BY-NC). Ayrıntı `cad/KOL_EEZYBOTARM_MK2.md` |
 | Gerçek donanım yazılımı | Başlanmadı (ESP32 kodu, Flask, MQTT, SQLite, panel) |
-| YOLOv8 modeli | Başlanmadı. Bu hafta sonu iki renk ahşap küple veri seti ve ilk eğitim |
+| YOLOv8 modeli | Boru hattı hazır (`vision/`, sentetik testte 30/30). Sıradaki: iki renk ahşap küple gerçek fotoğraflar, eğitim |
 | Hocaya ara gösterim | Yapılmadı. En geç pazartesi sabahı, siparişten önce (Bölüm 8 metni) |
 
 ---
