@@ -1,0 +1,4 @@
+# Görüntü denetimi (YOLOv8). Web uygulaması bunları kullanmaz.
+# ultralytics: YOLOv8 eğitimi ve çıkarımı (torch, torchvision, opencv-python'u da kurar).
+# Windows'ta pip varsayılan olarak CPU sürümü torch kurar; GPU gerekmez.
+ultralytics>=8.4,<8.5

@@ -3,3 +3,10 @@ dist
 
 # İndirilen üçüncü taraf STL paketleri (lisansları kendi sayfalarında)
 cad/vendor/
+
+# Görüntü denetimi: fotoğraflar, eğitim çıktıları ve model ağırlıkları
+vision/data/
+vision/runs/
+vision/models/
+*.pt
+__pycache__/

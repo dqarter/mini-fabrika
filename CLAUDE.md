@@ -41,6 +41,7 @@ npm run dev        # geliştirme sunucusu (Vite)
 npm run build      # üretim derlemesi
 npm test           # testler
 py cad/servo_test.py   # 3D baskı parçası üret (önce: py -m pip install --user -r cad/requirements.txt)
+py vision/capture.py   # YOLOv8 veri seti: çekim, sonra autolabel.py, train.py, detect.py (bkz. vision/README.md)
 ```
 
 3D baskı parçaları `cad/` altında Python ile üretilir; ölçüler `cad/params.py` içindedir (bkz. `cad/README.md`).
