@@ -17,6 +17,8 @@ Sepet kompakt düzene (spesifikasyon 2A.4) göre denetlendi. Kartlar, sensörler
 | Delikli pertinaks + erkek/dişi pin header | 2 + 2 | 40-80 | Breadboard taşınırken kablolar çıkar; son montaj lehimli olur | önerilen |
 | 12 V hat için açma kapama anahtarı + 5 A cam sigorta ve yuvası | 1 + 1 | 30-60 | Kısa devrede adaptörü ve kartları korur | önerilen |
 
+Bant montajı için ayrıca (hırdavattan, toplam 50-80 TL): 3 x 12 mm sunta vidası (20), M4 x 20 vida + somun (1), M4 saplama 70 mm (koldaki saplamadan kesilebilir), cırt kelepçe. Ayrıntı: cad/README.md bölüm 3.
+
 Zorunlular yaklaşık 230-450 TL, önerilenlerle birlikte yaklaşık 760-1.100 TL ekler.
 
 Kontrol edilecekler (parçalar gelince): MG996R'ların 180 derece olduğu, eldeki ESP32'nin WROOM-32 ve OLED'in SSD1306 olduğu, N20 motor milinin 3 mm D mil olduğu (sürücü makara buna göre basılır).

@@ -35,3 +35,36 @@ FIT = {
 }
 
 SEGMENTS = 64                      # daire çözünürlüğü
+
+# Bant (spesifikasyon 2A.4: bant x[-25,15] cm, genişlik 4 cm, bant üstü 3 cm, makara eksenleri x -23.8 ve 13.8 cm).
+# CAD ekseni: x bant yönü, y bant enine (simülasyonda z), z yukarı. Ölçüler mm.
+BELT = {
+    "top": 30.0,                   # bant üst yüzü, zeminden
+    "thick": 1.0,                  # bant malzemesi kalınlığı (tahmin; gelince ölçülür)
+    "width": 40.0,
+    "roller_x": (-238.0, 138.0),   # gergi makarası, sürücü makara
+}
+ROLLER = {
+    "d": 22.0,                     # orta çap; makara üstü 29 + bant 1 = 30
+    "crown": 0.6,                  # uçlarda çap bu kadar küçük: bant ortada kalır
+    "len": 44.0,
+    "axis_h": 18.0,                # eksen yüksekliği = top - thick - d/2
+    "end_gap": 1.5,                # makara ucu ile yan yanak arası (pul)
+}
+BEARING_624 = {"od": 13.0, "w": 5.0, "id": 4.0}
+# N20 redüktörlü motor (yaygın ölçüler; gelince ölçülür): redüktör 12 x 10, motor gövdesi yaklaşık 15 mm,
+# mil 3 mm D kesitli (düz yüz 2.5), mil boyu yaklaşık 10 mm, ön göbek ø4.
+N20 = {
+    "w": 12.0, "h": 10.0, "len": 26.0,
+    "shaft_d": 3.0, "shaft_flat": 2.5, "shaft_len": 10.0, "boss_d": 4.0,
+}
+BED = {
+    "mdf_t": 3.0,                  # bant yatağı MDF kalınlığı
+    "post_x": (-170.0, -110.0, 50.0),  # destek çiftleri (istasyon x -80..-20 boş kalır)
+}
+FIT.update({
+    "bearing_press": 0.15,         # rulman yuvası: dış çap + bu değer
+    "m4_clear": 4.4,
+    "m4_tap": 3.5,                 # M4 vida plastiğe diş açarak tutunur
+    "wood_screw": 3.4,             # 3 mm ağaç (sunta) vidası geçiş deliği
+})
