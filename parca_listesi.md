@@ -1,6 +1,25 @@
 # Parça listesi (teslim kapsamı, spesifikasyon Bölüm 2A)
 
-Güncelleme: 2026-12-04. Fiyatlar robolinkmarket.com sepetinden (TL). Sipariş durumu bilinmiyor; fiyat ve stok değişebilir.
+Güncelleme: 2026-12-07 (kompakt düzene göre kontrol). Fiyatlar robolinkmarket.com sepetinden (TL). Sipariş durumu bilinmiyor; fiyat ve stok değişebilir.
+
+## 7 Aralık kontrolü: siparişten önce eklenecekler
+
+Sepet kompakt düzene (spesifikasyon 2A.4) göre denetlendi. Kartlar, sensörler, servolar ve güç zinciri tamam; 12 V 5 A adaptör yeterli (servoların tepe akımı 5 V'ta yaklaşık 4 A, 12 V tarafında 2 A civarı). Eksikler:
+
+| Parça | Adet | Tahmini TL | Neden | Öncelik |
+|---|---|---|---|---|
+| Servo uzatma kablosu, 30 cm | 6 | 60-120 | ESP32'ler kontrol odasında; kol ve itici 30-40 cm uzakta, servo kabloları yetmez | zorunlu |
+| 624ZZ rulman (4 x 13 x 5 mm) | 4 | 40-80 | Bant makaraları M4 mil üstünde döner (koldaki M4 saplamadan kesilir). Aşağıdaki "makara mili ve küçük rulman" satırının yerine | zorunlu |
+| 3-4 mm MDF veya kontrplak levha, yaklaşık 40 x 60 cm | 1 | 80-150 | Bant yatağı (üst bant sarkmasın), kontrol odası kutusu, kenar bordürü | zorunlu |
+| 2 x 2 cm ahşap çıta | 3 m | 50-100 | Tabanın altına çerçeve (kablo boşluğu, taban eğilmesin) | zorunlu |
+| Şeffaf pleksi 2-3 mm, yaklaşık 12 x 38 cm | 1 | 50-100 | Kontrol odasının kapağı (içi görünsün) | önerilen |
+| Yedek MG996R | 1 | 406,50 | Taban servosu dişli sıyırırsa kol durur, teslim tehlikeye girer | önerilen |
+| Delikli pertinaks + erkek/dişi pin header | 2 + 2 | 40-80 | Breadboard taşınırken kablolar çıkar; son montaj lehimli olur | önerilen |
+| 12 V hat için açma kapama anahtarı + 5 A cam sigorta ve yuvası | 1 + 1 | 30-60 | Kısa devrede adaptörü ve kartları korur | önerilen |
+
+Zorunlular yaklaşık 230-450 TL, önerilenlerle birlikte yaklaşık 760-1.100 TL ekler.
+
+Kontrol edilecekler (parçalar gelince): MG996R'ların 180 derece olduğu, eldeki ESP32'nin WROOM-32 ve OLED'in SSD1306 olduğu, N20 motor milinin 3 mm D mil olduğu (sürücü makara buna göre basılır).
 
 ## Sepette (26 kalem, 3.894,00 TL, kargo ücretsiz)
 
@@ -45,7 +64,6 @@ Elde mevcut (alınmayacak): 1 ESP32, 1 OLED ekran, 2 breadboard.
 | [ ] Çok damarlı kablo, güç hattı için (yaklaşık 18-20 AWG, kırmızı/siyah) | 2 + 2 m | 50-100 | Jumper kablo servo akımına ince kalır |
 | [ ] Kontrplak taban 70 x 40 cm | 1 | 100-250 | |
 | [ ] Bant malzemesi, 4 cm eninde, yaklaşık 90 cm (kumaş, kauçuk veya bisiklet iç lastiği) | 1 | 0-150 | Uzunluk makara çapı belli olunca kesilir |
-| [ ] Makara mili (çubuk veya uzun vida) ve küçük rulman | 2 mil, 4 rulman | 50-150 | Ölçüler çizimden sonra |
 | [ ] M3 vida, somun (çeşitli boy) | | 100-200 | Boylar kol çiziminden sonra |
 | [ ] PLA filament, yaklaşık 400-500 g | | 0-600 | Arkadaşta varsa 0 |
 | [ ] 3 cm ahşap küp, iki renk (kırtasiye / hobi mağazası) | 10-20 | 30-100 | YOLOv8 veri seti hemen başlar, baskı beklenmez |
