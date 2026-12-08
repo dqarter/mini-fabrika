@@ -48,9 +48,9 @@ Zorunlular yaklaşık 230-450 TL, önerilenlerle birlikte yaklaşık 760-1.100 T
 
 Kontrol edilecekler (parçalar gelince): MG996R'ların 180 derece olduğu, eldeki ESP32'nin WROOM-32 ve OLED'in SSD1306 olduğu, N20 motor milinin 3 mm D mil olduğu (sürücü makara buna göre basılır).
 
-## Sepette (32 ürün, 4.285,50 TL, kargo ücretsiz)
+## Sepette (32 ürün, 4.438,50 TL, kargo ücretsiz)
 
-Revizyon 2026-12-08: sepet kullanıcının Robolink hesabında; sipariş verilmedi. Stokta olmayanlar: SG90, MG90S, MPU6050, 1000 µF kondansatör, 30 cm servo uzatma kablosu, 5 A cam sigorta, 20 AWG kablo, dijital kumpas. Yerlerine:
+Revizyon 2026-12-08: sepet kullanıcının Robolink hesabında; sipariş verilmedi. Stokta olmayanlar: ESP32-WROOM-32D (yerine 38 pin ESP32, 582 TL), SG90, MG90S, MPU6050, 1000 µF kondansatör, 30 cm servo uzatma kablosu, 5 A cam sigorta, 20 AWG kablo, dijital kumpas. Yerlerine:
 - SG90 (tutucu) ve MG90S (itici) → 2 x SG92R (SG90 boyutunda, daha güçlü)
 - MPU6050 → ADXL345 (I2C 0x53; spesifikasyon 2A.3 güncellendi)
 - 1000 µF → 680 µF 35 V
@@ -60,7 +60,7 @@ Elde mevcut (alınmayacak): 1 ESP32, 1 OLED ekran, 2 breadboard.
 
 | Parça | Adet | Toplam TL |
 |---|---|---|
-| ESP32-WROOM-32D (eldekiyle toplam 2 kart) | 1 | 370,50 |
+| ESP32 38 pin micro USB (klasik WROOM-32; 32D tükendi; eldekiyle toplam 2 kart) | 1 | 582,00 |
 | MG996R servo (kol, yedeksiz) | 3 | 1.224,00 |
 | SG92R mikro servo (tutucu, itici) | 2 | 390,00 |
 | L298N motor sürücü | 1 | 102,00 |
@@ -78,7 +78,7 @@ Elde mevcut (alınmayacak): 1 ESP32, 1 OLED ekran, 2 breadboard.
 | XL4016E1 regülatör (kol 5 V) | 1 | 213,00 |
 | IC-134C açma-kapama anahtarı | 1 | 18,00 |
 | 680 µF 35 V kondansatör | 3 | 18,00 |
-| Jumper 40'lı: erkek-erkek 30 cm (2), dişi-erkek 20 cm (1), dişi-dişi 10 cm (1) | 4 | 219,00 |
+| Jumper 40'lı: erkek-erkek 30 cm, dişi-erkek 20 cm, dişi-dişi 10 cm | 3 | 160,50 |
 | 6x13 delikli pertinaks | 2 | 81,00 |
 | 40 pin dişi header | 4 | 36,00 |
 | 1x40 erkek pin header | 2 | 18,00 |
