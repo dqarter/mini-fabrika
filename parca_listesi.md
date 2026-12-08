@@ -1,6 +1,6 @@
 # Parça listesi (teslim kapsamı, spesifikasyon Bölüm 2A)
 
-Güncelleme: 2026-12-07 (kompakt düzene göre kontrol). Fiyatlar robolinkmarket.com sepetinden (TL). Sipariş durumu bilinmiyor; fiyat ve stok değişebilir.
+Güncelleme: 2026-12-08 (zemin, elektronik yerleşimi ve yan ihtiyaçlar eklendi; yerleşim: ZEMIN_VE_ELEKTRONIK.md). Fiyatlar robolinkmarket.com sepetinden (TL). Sipariş durumu bilinmiyor; fiyat ve stok değişebilir.
 
 ## 7 Aralık kontrolü: siparişten önce eklenecekler
 
@@ -8,14 +8,37 @@ Sepet kompakt düzene (spesifikasyon 2A.4) göre denetlendi. Kartlar, sensörler
 
 | Parça | Adet | Tahmini TL | Neden | Öncelik |
 |---|---|---|---|---|
-| Servo uzatma kablosu, 30 cm | 6 | 60-120 | ESP32'ler kontrol odasında; kol ve itici 30-40 cm uzakta, servo kabloları yetmez | zorunlu |
+| Servo uzatma kablosu, 30 cm | 10 | 100-200 | ESP32'ler kontrol odasında; 5 servo + 2 IR sensör (IR20 de 3 pinli) + tutucuya ikinci uzatma + yedek | zorunlu |
 | 624ZZ rulman (4 x 13 x 5 mm) | 4 | 40-80 | Bant makaraları M4 mil üstünde döner (koldaki M4 saplamadan kesilir). Aşağıdaki "makara mili ve küçük rulman" satırının yerine | zorunlu |
-| 3-4 mm MDF veya kontrplak levha, yaklaşık 40 x 60 cm | 1 | 80-150 | Bant yatağı (üst bant sarkmasın), kontrol odası kutusu, kenar bordürü | zorunlu |
+| 3 mm MDF levha 70 x 40 cm, hırdavatta kesim listesine göre kestirilir (aşağıda) | 1 | 80-150 | Bant yatağı, kontrol odası duvarları, kenar bordürü | zorunlu |
 | 2 x 2 cm ahşap çıta | 3 m | 50-100 | Tabanın altına çerçeve (kablo boşluğu, taban eğilmesin) | zorunlu |
 | Şeffaf pleksi 2-3 mm, yaklaşık 12 x 38 cm | 1 | 50-100 | Kontrol odasının kapağı (içi görünsün) | önerilen |
 | Yedek MG996R | 1 | 406,50 | Taban servosu dişli sıyırırsa kol durur, teslim tehlikeye girer | önerilen |
 | Delikli pertinaks + erkek/dişi pin header | 2 + 2 | 40-80 | Breadboard taşınırken kablolar çıkar; son montaj lehimli olur | önerilen |
 | 12 V hat için açma kapama anahtarı + 5 A cam sigorta ve yuvası | 1 + 1 | 30-60 | Kısa devrede adaptörü ve kartları korur | önerilen |
+
+## 8 Aralık: zemin ve elektronik için yan ihtiyaçlar
+
+Yerleşim ve kablolama: `ZEMIN_VE_ELEKTRONIK.md`. Hepsi hırdavat, nalbur veya kırtasiyeden.
+
+| Parça | Adet | Tahmini TL | Nerede kullanılır |
+|---|---|---|---|
+| M3 naylon ara parça (spacer) seti, 10 mm, vida ve somunlu | 1 set | 80-150 | Modüller kontrol odası zeminine |
+| Dişi pin header (40'lı) | 2 | 20-40 | ESP32'ler pertinaksa takılıp çıkarılır (pertinaks satırına ek) |
+| Yapışkanlı kablo bağı tabanı + kablo bağı (100'lü) | 20 + 1 paket | 50-100 | Tabanın altında kablo toplama |
+| İzole bant | 1 | 15-30 | |
+| Ahşap tutkalı | 1 küçük | 40-80 | Çerçeve, oda kutusu, kenarlar |
+| 3,5 x 25 mm sunta vidası | 15 | 15-30 | Çerçeve tabana |
+| Kauçuk ayak (yapışkanlı) | 4 | 20-40 | Tabanın altı |
+| Açık gri akrilik boya veya sprey | 1 | 80-200 | Zemin yüzeyi |
+| Sarı-siyah ikaz bandı (yer işaretleme) | 1 rulo | 40-100 | Bant çevresi, bölge sınırları |
+| Lehim teli (ince, 0,8 mm) | 1 | 50-100 | Havya evde varsa bile teli bitebilir |
+
+**3 mm MDF kesim listesi (70 x 40 levhadan, mm):** kenar bordürü 700 x 40 (2), 400 x 40 (2); oda uzun duvarları 380 x 64 (2); oda kısa duvarları 109 x 64 (2); bant yatağı 348 x 54 (1). Hepsi tek levhaya sığar.
+
+**Taban ve çerçeve:** kontrplak 700 x 400 (aşağıda listede), çıta 2 x 2 cm: 700 (2), 360 (3). Kontrplak ve çıtayı aldığın yerde kestirirsen testere gerekmez.
+
+**Alet (yoksa ödünç):** matkap ve uçlar (3, 4, 10 mm), havya, multimetre, **dijital kumpas** (150 mm, 150-300 TL; servo, motor ve bant ölçümleri buna bağlı), maket bıçağı, yan keski.
 
 Bant montajı için ayrıca (hırdavattan, toplam 50-80 TL): 3 x 12 mm sunta vidası (20), M4 x 20 vida + somun (1), M4 saplama 70 mm (koldaki saplamadan kesilebilir), cırt kelepçe. Ayrıntı: cad/README.md bölüm 3.
 
