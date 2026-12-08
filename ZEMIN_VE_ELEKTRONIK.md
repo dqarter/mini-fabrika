@@ -74,13 +74,18 @@ Modüller zemine M3 naylon ara parçalarla (10 mm) vidalanır; altlarına kısa 
 
 ## 4. Sinyal kabloları
 
-Kontrol odası ile sahadaki cihazlar arası 30-60 cm. Servo uzatma kablosu (3 pinli, erkek-dişi) hem servolar hem IR sensörleri için kullanılır: IR20'nin pinleri de 3'lü (VCC, GND, OUT).
+Kontrol odası ile sahadaki cihazlar arası 30-60 cm. Uzatma için 30 cm jumper kullanılır (40'lı ayrılabilen paket, 3'erli gruplar).
+
+**Kol servolarının beslemesi jumper'dan geçmez.** MG996R kalkışta 1,5-2,5 A çeker; ince jumper (26-28 AWG) 60 cm'de yaklaşık 0,5 V düşürür, servo titrer, ESP32 resetlenebilir. Bu yüzden:
+- XL4016 çıkışından kol tabanının altına **18-20 AWG kırmızı-siyah** tek hat çekilir.
+- Kol tabanının altında küçük bir pertinaks veya klemens 5 V ve GND'yi 4 servoya dağıtır; 680 µF kondansatör de buraya takılır.
+- ESP32'den kola yalnızca 4 PWM sinyal teli ve bir GND teli jumper ile gider.
 
 | Cihaz | Kart / pin | Kablo |
 |---|---|---|
-| Kol taban, omuz, dirsek, tutucu | #1: 17, 18, 19, 23 | servo kablosu + 30 cm uzatma (tutucu SG90 için 2 uzatma) |
-| İtici MG90S | #1: 16 | servo kablosu + 30 cm uzatma |
-| İstasyon IR, cep IR | #1: 34, 35 (22K bölücüyle) | 30 cm uzatma |
+| Kol taban, omuz, dirsek, tutucu | #1: 17, 18, 19, 23 | sinyal: jumper; 5 V ve GND: kol altındaki dağıtım noktasından (yukarıda) |
+| İtici SG92R | #1: 16 | 3'lü jumper (küçük servo, akımı düşük) |
+| İstasyon IR, cep IR | #1: 34, 35 (22K bölücüyle) | 3'lü jumper |
 | N20 motor | L298N OUT1/OUT2 | motora lehimlenen 2 telli kablo, yaklaşık 60 cm |
 | DHT22, reed, buzzer, LED, fan, OLED, ADXL345, INA219 | #2 | oda içinde kısa jumper |
 
