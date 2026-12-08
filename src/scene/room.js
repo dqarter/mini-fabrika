@@ -3,7 +3,7 @@ import { EPS, ROOM as R } from '../config.js';
 import { createLedMaterial, createScreen, labelTexture } from './materials.js';
 import { addMesh, cylinder, pcb, plane, range, rbox, screw, wire } from './parts.js';
 
-// Kontrol odası: akrilik kapaklı kutu. İçte iki ESP32, L298N, INA219, MPU6050, DHT22; kapakta fan, OLED, buzzer, LED;
+// Kontrol odası: akrilik kapaklı kutu. İçte iki ESP32, L298N, INA219, ADXL345, DHT22; kapakta fan, OLED, buzzer, LED;
 // batı duvarında reed anahtarlı kapı. Şimdilik statik (oda sensörleri sonraki aşamada canlanacak).
 export function createRoom(scene, M) {
   const b = R.box, w = b.wall, d = R.door;

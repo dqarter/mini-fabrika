@@ -49,7 +49,7 @@ Zaman ve maliyet kısıtı nedeniyle fiziksel maket küçültüldü. Fiziksel ma
 | Üretim alanı | M1 Üretim hattı | Konveyör, motor, IR sensör (ürün banda elle konur) | zorunlu |
 | Üretim alanı | M2 Robot kol | **Tek kol** (3 x MG996R + SG90 tutucu), 3D baskı (Ender 3 V3 serisi), alma cebi, sağlam haznesi | zorunlu |
 | Görüntü izleme | M3 Akıllı denetim | USB webcam, YOLOv8, itici servo, panelde canlı görüntü | zorunlu |
-| Server ve kontrol odası | M4 Oda | Deprem (MPU6050), enerji (INA219), OLED, DHT22 + sıcaklıkla çalışan fan, kapı reed, buzzer, LED | zorunlu |
+| Server ve kontrol odası | M4 Oda | Deprem (ADXL345), enerji (INA219), OLED, DHT22 + sıcaklıkla çalışan fan, kapı reed, buzzer, LED | zorunlu |
 | Yazılım | M5 Sunucu ve panel | Mevcut PC, Mosquitto, Flask, SQLite, girişli web paneli | zorunlu |
 | Yazılım | M6 Dijital ikiz | Aynı panel hem maketi hem 3D simülasyonu yönetir | zorunlu |
 
@@ -65,7 +65,7 @@ Fiziksel makette yok (yalnızca simülasyonda): ikinci kol, tampon plakası ve k
 2. Kamera noktasındaki IR sensör ürünü görür, bant durur, YOLOv8 karar verir.
 3. OK ise: bandın ortasındaki itici servo ürünü yana, V ağızlı alma cebine iter. Cepteki IR sensör ürünü görür, kol alıp sağlam haznesine bırakır.
 4. OK gelmezse (hatalı, zaman aşımı, bağlantı kopması): servo hareket etmez, ürün bant sonundan bozuk kutusuna düşer. Bant sonunda servo yoktur. Kutu elle boşaltılır.
-5. Deprem alarmında (MPU6050) veya panelden tetiklenen yangın alarmında bant ve kol durur, buzzer öter, olay kaydedilir.
+5. Deprem alarmında (ADXL345) veya panelden tetiklenen yangın alarmında bant ve kol durur, buzzer öter, olay kaydedilir.
 
 Yedek plan: itici mekanik sorun çıkarırsa kaldırılır, kol sağlam ürünü duran banttan alır.
 
@@ -79,7 +79,7 @@ Yedek plan: itici mekanik sorun çıkarırsa kaldırılır, kol sağlam ürünü
 | ESP32 #1 hat + kol | IR kamera noktası, IR alma cebi (yalnız giriş pinleri) | 34, 35 | tampon/durum (cep boş / dolu) |
 | ESP32 #1 hat + kol | İtici servo | 16 | |
 | ESP32 #1 hat + kol | Kol: taban, omuz, dirsek, tutucu servoları | 17, 18, 19, 23 | depo/komut, depo/durum |
-| ESP32 #2 oda | I2C: MPU6050 (0x68), INA219 (0x40), OLED (0x3C) | 21, 22 | server/sensor, enerji/olcum, enerji/komut |
+| ESP32 #2 oda | I2C: ADXL345 (0x53; MPU6050 stokta olmadığı için 2026-12-08 değişti), INA219 (0x40), OLED (0x3C) | 21, 22 | server/sensor, enerji/olcum, enerji/komut |
 | ESP32 #2 oda | DHT22, kapı reed (dahili pull-up) | 4, 13 | server/sensor |
 | ESP32 #2 oda | Fan (MOSFET), buzzer, LED | 23, 19, 18 | yangin/alarm (dinler) |
 
@@ -113,7 +113,7 @@ Koordinat sistemi Bölüm 6 ile aynıdır (cm, merkez 0, üst kenar z eksi). De�
 | Bozuk kutusu | 15.3, 21.3 | -17.5, -10.5 | 0, 3.5 | bant sonunda; -x duvarı alçak (1.5) |
 | Robot kol tabanı (EEZYbotARM MK2) | -5 | 15 | 0 | taban r 4.5; omuz y = 10; cebe 23.8 cm, hazneye ~23 cm |
 | Sağlam haznesi | -26.5, -15.5 | -6.5, 3 | 0, 5 | kol 4 noktaya sırayla bırakır (orta ± 2.2, ± 2) |
-| Kontrol odası | 23, 34.5 | -19, 19 | 0, 6.4 | iki ESP32, L298N, INA219, MPU6050, DHT22; kapakta fan, OLED, buzzer, LED; batı duvarında kapı z[8, 12] |
+| Kontrol odası | 23, 34.5 | -19, 19 | 0, 6.4 | iki ESP32, L298N, INA219, ADXL345, DHT22; kapakta fan, OLED, buzzer, LED; batı duvarında kapı z[8, 12] |
 
 Bölge zeminleri: üretim hattı x[-30, 22] z[-20, -6.5] (görüntü izleme bölümü x[-9, 1]), robot kol x[-30, 8] z[-6.5, 19], kontrol odası x[22.5, 35].
 

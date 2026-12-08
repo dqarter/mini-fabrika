@@ -48,7 +48,7 @@ Kutu: 3 mm MDF; iç ölçü yaklaşık 11 x 37 cm, yükseklik 6,4 cm. Üst kapak
   ┌──────────────────────────────────────────────────────────────────┐
   │ DC jak  anahtar  sigorta  klemens │ XL4016   LM2596 LM2596  L298N │  güç yarısı
   │                                   │                               │
-  │ ESP32 #1 (pertinaks)   INA219     │ ESP32 #2 (pertinaks)  MPU6050 │  kontrol yarısı
+  │ ESP32 #1 (pertinaks)   INA219     │ ESP32 #2 (pertinaks)  ADXL345 │  kontrol yarısı
   └──────────────────────────────────────────────────────────────────┘
   kapakta: fan (DHT22 yanında), OLED, buzzer, kırmızı LED
 ```
@@ -82,7 +82,7 @@ Kontrol odası ile sahadaki cihazlar arası 30-60 cm. Servo uzatma kablosu (3 pi
 | İtici MG90S | #1: 16 | servo kablosu + 30 cm uzatma |
 | İstasyon IR, cep IR | #1: 34, 35 (22K bölücüyle) | 30 cm uzatma |
 | N20 motor | L298N OUT1/OUT2 | motora lehimlenen 2 telli kablo, yaklaşık 60 cm |
-| DHT22, reed, buzzer, LED, fan, OLED, MPU6050, INA219 | #2 | oda içinde kısa jumper |
+| DHT22, reed, buzzer, LED, fan, OLED, ADXL345, INA219 | #2 | oda içinde kısa jumper |
 
 Gerilim bölücüler (IR çıkışı 5 V → 3,3 V) ESP32 #1 pertinaksına lehimlenir.
 

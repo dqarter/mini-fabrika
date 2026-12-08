@@ -1,8 +1,10 @@
 # Parça listesi (teslim kapsamı, spesifikasyon Bölüm 2A)
 
-Güncelleme: 2026-12-08 (zemin, elektronik yerleşimi ve yan ihtiyaçlar eklendi; yerleşim: ZEMIN_VE_ELEKTRONIK.md). Fiyatlar robolinkmarket.com sepetinden (TL). Sipariş durumu bilinmiyor; fiyat ve stok değişebilir.
+Güncelleme: 2026-12-08 (Robolink sepeti güncellendi; yerleşim: ZEMIN_VE_ELEKTRONIK.md). Fiyatlar robolinkmarket.com sepetinden (TL). Sipariş durumu bilinmiyor; fiyat ve stok değişebilir.
 
 ## 7 Aralık kontrolü: siparişten önce eklenecekler
+
+**8 Aralık durumu:** Robolink'te bulunanlar sepete eklendi (yedek MG996R, pertinaks ve header'lar, anahtar; uzatma kablosu yerine 30 cm jumper). Başka yerden alınacaklar: 624ZZ, MDF, çıta, pleksi, sigorta.
 
 Sepet kompakt düzene (spesifikasyon 2A.4) göre denetlendi. Kartlar, sensörler, servolar ve güç zinciri tamam; 12 V 5 A adaptör yeterli (servoların tepe akımı 5 V'ta yaklaşık 4 A, 12 V tarafında 2 A civarı). Eksikler:
 
@@ -19,7 +21,7 @@ Sepet kompakt düzene (spesifikasyon 2A.4) göre denetlendi. Kartlar, sensörler
 
 ## 8 Aralık: zemin ve elektronik için yan ihtiyaçlar
 
-Yerleşim ve kablolama: `ZEMIN_VE_ELEKTRONIK.md`. Hepsi hırdavat, nalbur veya kırtasiyeden.
+Yerleşim ve kablolama: `ZEMIN_VE_ELEKTRONIK.md`. Ara parça (metal aralayıcı olarak), dişi header, izole bant ve lehim teli Robolink sepetine eklendi; kalanlar hırdavat, nalbur veya kırtasiyeden.
 
 | Parça | Adet | Tahmini TL | Nerede kullanılır |
 |---|---|---|---|
@@ -46,36 +48,51 @@ Zorunlular yaklaşık 230-450 TL, önerilenlerle birlikte yaklaşık 760-1.100 T
 
 Kontrol edilecekler (parçalar gelince): MG996R'ların 180 derece olduğu, eldeki ESP32'nin WROOM-32 ve OLED'in SSD1306 olduğu, N20 motor milinin 3 mm D mil olduğu (sürücü makara buna göre basılır).
 
-## Sepette (26 kalem, 3.894,00 TL, kargo ücretsiz)
+## Sepette (35 ürün, 5.287,50 TL, kargo ücretsiz)
 
-Revizyon 2026-12-04 (eski sepet 29 kalem, 4.492,50 TL): 1 ESP32 (−369), MQ2 (−121,50), röle (−46,50) ve alev sensörü (−61,50) çıkarıldı. Sepet kullanıcının Robolink hesabındadır; sipariş verilmedi.
+Revizyon 2026-12-08: sepet kullanıcının Robolink hesabında; sipariş verilmedi. Stokta olmayanlar: SG90, MG90S, MPU6050, 1000 µF kondansatör, 30 cm servo uzatma kablosu, 5 A cam sigorta, 20 AWG kablo, dijital kumpas. Yerlerine:
+- SG90 (tutucu) ve MG90S (itici) → 2 x SG92R (SG90 boyutunda, daha güçlü)
+- MPU6050 → ADXL345 (I2C 0x53; spesifikasyon 2A.3 güncellendi)
+- 1000 µF → 680 µF 35 V
+- Servo uzatma kablosu → 40'lı ayrılabilen erkek-erkek jumper 30 cm, 3'erli gruplar; pertinaksta dişi header
 
 Elde mevcut (alınmayacak): 1 ESP32, 1 OLED ekran, 2 breadboard.
 
 | Parça | Adet | Toplam TL |
 |---|---|---|
-| ESP32-WROOM-32D geliştirme modülü (eldekiyle toplam 2 kart) | 1 | 369,00 |
-| MG996R servo (kol, yedeksiz) | 3 | 1.219,50 |
-| SG90 servo (tutucu + 1 yedek) | 2 | 231,00 |
-| MG90S servo (itici) | 1 | 195,00 |
-| L298N motor sürücü (TB6612FNG tükendi) | 1 | 100,50 |
+| ESP32-WROOM-32D (eldekiyle toplam 2 kart) | 1 | 370,50 |
+| MG996R servo (kol 3 + 1 yedek) | 4 | 1.632,00 |
+| SG92R mikro servo (tutucu, itici) | 2 | 390,00 |
+| L298N motor sürücü | 1 | 102,00 |
 | 12 V 100 RPM N20 redüktörlü motor | 1 | 229,50 |
 | IR20 kızılötesi sensör, 5 V | 3 | 148,50 |
-| MPU6050 | 1 | 201,00 |
-| INA219 | 1 | 112,50 |
-| DHT22 modülü | 1 | 157,50 |
-| IC-228 reed switch 14 mm + neodyum mıknatıs 4x4 mm | 1+1 | 43,50 |
+| ADXL345 ivme sensörü (deprem) | 1 | 255,00 |
+| INA219 | 1 | 114,00 |
+| DHT22 | 1 | 157,50 |
+| IC-228 reed switch + neodyum mıknatıs 4x4 mm | 1+1 | 45,00 |
 | Aktif buzzer modülü | 1 | 27,00 |
 | 5 mm kırmızı LED (10'lu) | 1 | 13,50 |
 | 12 V fan 40x40x20 | 1 | 82,50 |
-| MOSFET anahtarlama modülü (fan) | 1 | 25,50 |
-| LM2596 regülatör (itici servo, oda 5 V) | 2 | 168,00 |
+| MOSFET anahtarlama modülü (fan) | 1 | 27,00 |
+| LM2596 regülatör | 2 | 168,00 |
 | XL4016E1 regülatör (kol 5 V) | 1 | 213,00 |
-| Jumper kablo 40'lı (E-E, D-E, D-D) | 3 | 160,50 |
+| 12 V 5 A adaptör | 1 | 408,00 |
+| IC-134C açma-kapama anahtarı | 1 | 18,00 |
+| 680 µF 35 V kondansatör | 3 | 18,00 |
+| Jumper 40'lı: erkek-erkek 30 cm (2), dişi-erkek 20 cm (1), dişi-dişi 10 cm (1) | 4 | 219,00 |
+| 6x13 delikli pertinaks | 2 | 81,00 |
+| 40 pin dişi header | 4 | 36,00 |
+| 1x40 erkek pin header | 2 | 18,00 |
+| M3x8 metal aralayıcı (dişi-erkek) | 16 | 96,00 |
+| M3x6 plastik vida (10'lu) | 2 | 36,00 |
 | Direnç 22K (2 paket), 220R (1 paket) | 3 | 18,00 |
 | Vidasız klemens 4 giriş 4 çıkış | 2 | 90,00 |
 | Klemensli DC jack, dişi | 2 | 21,00 |
 | Makaron seti | 1 | 67,50 |
+| Proskit lehim teli 1,0 mm | 1 | 157,50 |
+| İzole bant, siyah | 1 | 28,50 |
+
+Robolink'te olmayan, başka yerden: 624ZZ rulman (4, rulmancı), 5 A cam sigorta ve yuvası, 18-20 AWG kırmızı-siyah kablo, kablo bağı ve yapışkanlı tabanı, dijital kumpas.
 
 ## Sepet dışında gerekenler (fiyatlar tahmin, TL)
 
@@ -83,9 +100,7 @@ Elde mevcut (alınmayacak): 1 ESP32, 1 OLED ekran, 2 breadboard.
 
 | Parça | Adet | Tahmini TL | Not |
 |---|---|---|---|
-| [ ] 12 V 5 A fişli adaptör, 5,5 x 2,1 mm DC jak | 1 | 200-400 | Kapalı gövde. Klemensli LED trafosu alınmaz |
 | [ ] Micro USB veri kablosu (eldeki ESP32'nin soketi farklıysa ona uygun) | 3 | 0-150 | Yalnızca şarj kablosu olmaz |
-| [ ] 1000 µF 16 V kondansatör | 3 | 15-30 | Servo besleme hattı |
 | [ ] Çok damarlı kablo, güç hattı için (yaklaşık 18-20 AWG, kırmızı/siyah) | 2 + 2 m | 50-100 | Jumper kablo servo akımına ince kalır |
 | [ ] Kontrplak taban 70 x 40 cm | 1 | 100-250 | |
 | [ ] Bant malzemesi, 4 cm eninde, yaklaşık 90 cm (kumaş, kauçuk veya bisiklet iç lastiği) | 1 | 0-150 | Uzunluk makara çapı belli olunca kesilir |
@@ -100,7 +115,7 @@ Elde mevcut (alınmayacak): 1 ESP32, 1 OLED ekran, 2 breadboard.
 | Parça | Not |
 |---|---|
 | [ ] Webcam veya telefon kamerası | Sabit tutulmalı |
-| [ ] Havya, lehim | MPU6050 pinleri için |
+| [ ] Havya | Modül pinleri, motor kabloları, pertinaks |
 | [ ] Multimetre | Regülatör ayarı için zorunlu |
 | [ ] Tornavida seti, yan keski, maket bıçağı | |
 | [ ] Sıcak silikon, çift taraflı bant, kablo bağı | |
@@ -120,7 +135,7 @@ Robot kol: EEZYbotARM MK2 (daGHIZmo, CC BY-NC) basılır; ayrıntı `cad/KOL_EEZ
 - Gerilim bölücü (IR20 çıkışı 5 V → 3.3 V): sinyal ile pin arası 22K, pin ile GND arası iki 22K seri.
 - Pin planı spesifikasyon 2A.3'tedir (2 ESP32). IR sensörleri 34/35 (yalnız giriş) pinlerine; servolar açılış pinlerine (0, 2, 5, 12, 15) bağlanmaz.
 - Servolar XL4016'dan beslenir, ESP32'den değil; tüm GND ortak.
-- MPU6050 pinleri lehimsiz gelir.
+- ADXL345 ve diğer küçük modüllerin pinleri lehimsiz gelebilir.
 - Eldeki ESP32 klasik ESP32-WROOM-32, OLED 4 pinli I2C SSD1306 olmalı.
 - 12 V adaptör: L298N (motor), fan, 2 x LM2596 ve XL4016'yı besler.
 - Regülatör çıkışları servo bağlanmadan önce multimetreyle 5 V'a ayarlanır.

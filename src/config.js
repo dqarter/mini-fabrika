@@ -294,7 +294,7 @@ export const ARM_CTRL = {
 };
 
 // ---------------------------------------------------------------- Kontrol odası (ESP32 #2)
-// MPU6050 (deprem), INA219 (enerji), OLED, DHT22 + fan, kapı reed, buzzer, LED. İki ESP32 kartı burada.
+// ADXL345 (deprem), INA219 (enerji), OLED, DHT22 + fan, kapı reed, buzzer, LED. İki ESP32 kartı burada.
 export const ROOM = {
   box: { x: [23, 34.5], z: [-19, 19], y: [0, 6], wall: 0.5 },
   lid: { y: [6, 6.4], inset: 0.4 },
@@ -304,7 +304,7 @@ export const ROOM = {
     { x: 26.5, z: -14, size: [5.2, 2.8], label: 'ESP32 #1', mat: 'pcbBlack' },
     { x: 26.5, z: -7, size: [5.2, 2.8], label: 'ESP32 #2', mat: 'pcbBlack' },
     { x: 31.5, z: -14, size: [2.6, 2.2], label: 'INA219', mat: 'pcbBlue' },
-    { x: 31.5, z: -7, size: [2.1, 1.6], label: 'MPU6050', mat: 'pcbBlue' },
+    { x: 31.5, z: -7, size: [2.0, 1.5], label: 'ADXL345', mat: 'pcbBlue' },
     { x: 27, z: 0, size: [4.4, 4.4], label: 'L298N', mat: 'pcbBlack' },
   ],
   dht: { x: 32, z: 2, size: [1.5, 2.5, 1] },

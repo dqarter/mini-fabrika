@@ -30,7 +30,7 @@ Ayrıntılar: kapsam `fabrika_maketi_proje.md` Bölüm 2A, alışveriş `parca_l
 |---|---|---|
 | Üretim alanı | Bant, motor, IR, itici, alma cebi, robot kol, hazne, bozuk kutusu | zorunlu |
 | Görüntü izleme | Webcam, YOLOv8, panelde canlı görüntü | zorunlu |
-| Server ve kontrol odası | Deprem (MPU6050), enerji (INA219), OLED, DHT22 + fan, kapı (reed), buzzer, LED | zorunlu |
+| Server ve kontrol odası | Deprem (ADXL345), enerji (INA219), OLED, DHT22 + fan, kapı (reed), buzzer, LED | zorunlu |
 | Yazılım | Mosquitto, Flask, SQLite, girişli web paneli, dijital ikiz | zorunlu |
 
 Zaman daralırsa düşenler (sırayla): kapı sensörü, fan.
@@ -57,7 +57,7 @@ Biri elde mevcut, biri sepette. Pin planı: spesifikasyon 2A.3.
 | Kart | 1 ESP32-WROOM-32D | 369,00 |
 | Robot kol | 3 MG996R, 2 SG90 | 1.450,50 |
 | Üretim hattı | MG90S, L298N, 12 V 100 RPM motor, 3 IR20 | 673,50 |
-| Oda | MPU6050, INA219, DHT22, reed + mıknatıs, buzzer, LED, 12 V fan, MOSFET | 663,00 |
+| Oda | ADXL345, INA219, DHT22, reed + mıknatıs, buzzer, LED, 12 V fan, MOSFET | 663,00 |
 | Güç ve kablolama | 2 LM2596, XL4016, jumper, direnç, klemens, DC jak, makaron | 738,00 |
 | **Toplam** | | **3.894,00** |
 
