@@ -10,7 +10,7 @@ Ayrıntılar: kapsam `fabrika_maketi_proje.md` Bölüm 2A, alışveriş `parca_l
 
 | Konu | Durum |
 |---|---|
-| 3D simülasyon (dijital ikiz) | Kompakt düzene çevrildi (5 Aralık): bant, istasyon (kamera + IR + itici), alma cebi, tek MK2 kol, sağlam haznesi, bozuk kutusu, kontrol odası (statik). 34 test geçiyor. Sırada: oda sensörlerinin canlanması, web paneli |
+| 3D simülasyon | **Teslim kapsamı dışında (8 Aralık kararı).** Yerleşim ve ölçü doğrulama aracı olarak kaldı; makete canlı bağlanmayacak, geliştirilmeyecek. Kompakt düzende, 34 test geçiyor |
 | Fiziksel maket kapsamı | Karar verildi: tek robot kol, tek itici, 3 bölge, **2 ESP32** |
 | Parça siparişi | Robolink sepeti (kullanıcı hesabında) **3.894,00 TL**. Sipariş hoca görüşmesinden sonra, en geç pazartesi |
 | 12 V adaptör | Bulunacak (fişli, 12 V 5 A) |
@@ -24,14 +24,14 @@ Ayrıntılar: kapsam `fabrika_maketi_proje.md` Bölüm 2A, alışveriş `parca_l
 
 ## 2. Teslim kapsamı
 
-**Demo akışı:** ürün banda konur → IR sensör bandı durdurur → kamera ve YOLOv8 karar verir → sağlamsa itici servo ürünü alma cebine iter, robot kol alıp sağlam haznesine bırakır → hatalıysa ürün bant sonundan bozuk kutusuna düşer → panel ve 3D dijital ikiz canlı güncellenir → deprem alarmında veya panelden tetiklenen yangın alarmında hat ve kol durur, alarm çalar.
+**Demo akışı:** ürün banda konur → IR sensör bandı durdurur → kamera ve YOLOv8 karar verir → sağlamsa itici servo ürünü alma cebine iter, robot kol alıp sağlam haznesine bırakır → hatalıysa ürün bant sonundan bozuk kutusuna düşer → web paneli canlı güncellenir → deprem alarmında veya panelden tetiklenen yangın alarmında hat ve kol durur, alarm çalar.
 
 | Bölge | İçerik | Öncelik |
 |---|---|---|
 | Üretim alanı | Bant, motor, IR, itici, alma cebi, robot kol, hazne, bozuk kutusu | zorunlu |
 | Görüntü izleme | Webcam, YOLOv8, panelde canlı görüntü | zorunlu |
 | Server ve kontrol odası | Deprem (ADXL345), enerji (INA219), OLED, DHT22 + fan, kapı (reed), buzzer, LED | zorunlu |
-| Yazılım | Mosquitto, Flask, SQLite, girişli web paneli, dijital ikiz | zorunlu |
+| Yazılım | Mosquitto, Flask, SQLite, girişli web paneli | zorunlu |
 
 Zaman daralırsa düşenler (sırayla): kapı sensörü, fan.
 
@@ -195,10 +195,10 @@ Süre ve gramlar **tahmin**dir; kol seçilmeden ve parçalar çizilmeden kesinle
 
 ## 8. Hoca görüşmesi: kısa savunma metni
 
-Görüşmede önce 3D dijital ikiz çalıştırılarak gösterilir (bant, YOLOv8 kararı, itici, alma cebi, kol, hazne), sonra şu maddeler anlatılır:
+Görüşmede yerleşim planı ve parça listesi gösterilir, sonra şu maddeler anlatılır. (8 Aralık: 3D simülasyon kapsam dışı; gösterilecekse yapay zekâ yardımıyla hazırlandığı açıkça söylenir.)
 
-1. **Tasarım önce simülasyonda doğrulandı.** İki kollu, presli, raflı tam tesis 3D dijital ikizde fizik motoru ve ters kinematikle çalıştırıldı. Teslim kapsamı belirlenince dijital ikiz makete birebir uyan kompakt düzene indirildi; kolun erişimi, cebin ve haznenin yeri simülasyonda hesaplandı. 34 otomatik test geçiyor.
+1. **Yerleşim önceden kontrol edildi.** Kolun erişimi, cebin ve haznenin yeri ölçülerle planlandı; robot kolun gerçek ölçüleri STL dosyalarından alındı.
 2. **Fiziksel makette kapsam yönetimi yaptım.** 27 günlük süre ve öğrenci bütçesiyle tam tesisi fiziksel kurmak yerine, uçtan uca çalışan bir alt küme seçtim: üretim hattı, görüntü işlemeyle kalite denetimi, tek robot kol ve izlenen server odası. Maliyet yaklaşık 5.000 TL.
 3. **Projenin özü korunuyor.** Ürün banttan gelir, YOLOv8 karar verir, sağlam ürünü robot kol alıp hazneye koyar, hatalı ürün ayrılır. Deprem sensörü, enerji ölçümü ve kontrollü oda (sıcaklık, fan, kapı) gerçek sensörlerle çalışır.
-4. **Fiziksel maket ile dijital ikiz aynı arayüzü kullanır.** Aynı MQTT konuları ve aynı web paneli hem maketi hem simülasyonu yönetir; simülasyon maketle aynı yerleşimi ve aynı akış kurallarını kullanır.
+4. **Sistem MQTT ile haberleşir.** İki ESP32 ve PC aynı konular üzerinden konuşur; web paneli maketin durumunu canlı gösterir ve komut gönderir.
 5. **Riskli parçalar bilinçli çıkarıldı.** Sunum ortamında alev ve gaz kullanmamak için alev ve duman sensörleri çıkarıldı; yangın senaryosu panelden tetiklenip sistemin tepkisi (hat durur, alarm çalar, kayıt düşer) gösterilir. Kol, kanıtlanmış açık kaynak bir tasarımdan uyarlanarak mekanik risk azaltıldı.

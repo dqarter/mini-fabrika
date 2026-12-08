@@ -58,7 +58,7 @@ Komutlar proje kurulumundan sonra gerçeğe uymuyorsa bu bölümü güncelleyin.
 
 ## Yapılmayacaklar
 
-- Gerçek donanım kodu (ESP32) artık kapsamdadır (2026-12-04 kararı), yalnızca spesifikasyon Bölüm 2A'daki modüller için. Simülasyon dijital ikiz olarak kalır.
+- Gerçek donanım kodu (ESP32) artık kapsamdadır (2026-12-04 kararı), yalnızca spesifikasyon Bölüm 2A'daki modüller için. 3D simülasyon teslim kapsamında değildir (2026-12-08 kararı, spesifikasyon M6 çıkarıldı): yalnızca yerleşim ve ölçü doğrulama aracıdır, makete canlı bağlanmaz ve yeni özellik eklenmez.
 - Spesifikasyondaki ölçüleri, konu isimlerini ve veri tabanı şemasını izinsiz değiştirmeyin.
 - `fabrika_maket_teknik_cizim.svg` eski (80x40) yerleşimdir. Referans olarak kullanmayın.
 - Gizli bilgi, şifre veya anahtar koda yazmayın.

@@ -51,11 +51,11 @@ Zaman ve maliyet kısıtı nedeniyle fiziksel maket küçültüldü. Fiziksel ma
 | Görüntü izleme | M3 Akıllı denetim | USB webcam, YOLOv8, itici servo, panelde canlı görüntü | zorunlu |
 | Server ve kontrol odası | M4 Oda | Deprem (ADXL345), enerji (INA219), OLED, DHT22 + sıcaklıkla çalışan fan, kapı reed, buzzer, LED | zorunlu |
 | Yazılım | M5 Sunucu ve panel | Mevcut PC, Mosquitto, Flask, SQLite, girişli web paneli | zorunlu |
-| Yazılım | M6 Dijital ikiz | Aynı panel hem maketi hem 3D simülasyonu yönetir | zorunlu |
+| ~~Yazılım~~ | ~~M6 Dijital ikiz~~ | **Kapsamdan çıkarıldı (2026-12-08).** 3D simülasyon makete canlı bağlanmaz; yalnızca yerleşim ve ölçü doğrulama aracıdır, teslim ürünü değildir | - |
 
 Zaman daralırsa sırayla düşenler: kapı reed, fan. Deprem, enerji paneli ve canlı görüntü kalır.
 
-Revizyon (2026-12-04, sepet 4.492,50 → 3.894 TL): alev sensörü, MQ-2 ve röle çıkarıldı; kart sayısı 3'ten 2'ye indi. Yangın senaryosu fiziksel sensör olmadan panelden ve simülasyondan tetiklenir (`fabrika/yangin/alarm` konusu aynen kalır).
+Revizyon (2026-12-04, sepet 4.492,50 → 3.894 TL): alev sensörü, MQ-2 ve röle çıkarıldı; kart sayısı 3'ten 2'ye indi. Yangın senaryosu fiziksel sensör olmadan panelden tetiklenir (`fabrika/yangin/alarm` konusu aynen kalır).
 
 Fiziksel makette yok (yalnızca simülasyonda): ikinci kol, tampon plakası ve kol koordinasyonu, pres, besleme magazini, OK kapısı, raflar.
 
