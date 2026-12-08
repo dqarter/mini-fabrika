@@ -48,7 +48,7 @@ Zorunlular yaklaşık 230-450 TL, önerilenlerle birlikte yaklaşık 760-1.100 T
 
 Kontrol edilecekler (parçalar gelince): MG996R'ların 180 derece olduğu, eldeki ESP32'nin WROOM-32 ve OLED'in SSD1306 olduğu, N20 motor milinin 3 mm D mil olduğu (sürücü makara buna göre basılır).
 
-## Sepette (35 ürün, 5.287,50 TL, kargo ücretsiz)
+## Sepette (32 ürün, 4.285,50 TL, kargo ücretsiz)
 
 Revizyon 2026-12-08: sepet kullanıcının Robolink hesabında; sipariş verilmedi. Stokta olmayanlar: SG90, MG90S, MPU6050, 1000 µF kondansatör, 30 cm servo uzatma kablosu, 5 A cam sigorta, 20 AWG kablo, dijital kumpas. Yerlerine:
 - SG90 (tutucu) ve MG90S (itici) → 2 x SG92R (SG90 boyutunda, daha güçlü)
@@ -61,7 +61,7 @@ Elde mevcut (alınmayacak): 1 ESP32, 1 OLED ekran, 2 breadboard.
 | Parça | Adet | Toplam TL |
 |---|---|---|
 | ESP32-WROOM-32D (eldekiyle toplam 2 kart) | 1 | 370,50 |
-| MG996R servo (kol 3 + 1 yedek) | 4 | 1.632,00 |
+| MG996R servo (kol, yedeksiz) | 3 | 1.224,00 |
 | SG92R mikro servo (tutucu, itici) | 2 | 390,00 |
 | L298N motor sürücü | 1 | 102,00 |
 | 12 V 100 RPM N20 redüktörlü motor | 1 | 229,50 |
@@ -76,7 +76,6 @@ Elde mevcut (alınmayacak): 1 ESP32, 1 OLED ekran, 2 breadboard.
 | MOSFET anahtarlama modülü (fan) | 1 | 27,00 |
 | LM2596 regülatör | 2 | 168,00 |
 | XL4016E1 regülatör (kol 5 V) | 1 | 213,00 |
-| 12 V 5 A adaptör | 1 | 408,00 |
 | IC-134C açma-kapama anahtarı | 1 | 18,00 |
 | 680 µF 35 V kondansatör | 3 | 18,00 |
 | Jumper 40'lı: erkek-erkek 30 cm (2), dişi-erkek 20 cm (1), dişi-dişi 10 cm (1) | 4 | 219,00 |
@@ -89,8 +88,8 @@ Elde mevcut (alınmayacak): 1 ESP32, 1 OLED ekran, 2 breadboard.
 | Vidasız klemens 4 giriş 4 çıkış | 2 | 90,00 |
 | Klemensli DC jack, dişi | 2 | 21,00 |
 | Makaron seti | 1 | 67,50 |
-| Proskit lehim teli 1,0 mm | 1 | 157,50 |
-| İzole bant, siyah | 1 | 28,50 |
+
+Kullanıcı sepetten çıkardı (2026-12-08; ihtiyaç halinde alınacak): 12 V 5 A adaptör, lehim teli, izole bant, yedek MG996R. **Adaptör zorunludur**: evde 12 V, en az 5 A, 5,5 x 2,1 mm jaklı bir adaptör yoksa ayrıca alınmalı.
 
 Robolink'te olmayan, başka yerden: 624ZZ rulman (4, rulmancı), 5 A cam sigorta ve yuvası, 18-20 AWG kırmızı-siyah kablo, kablo bağı ve yapışkanlı tabanı, dijital kumpas.
 
