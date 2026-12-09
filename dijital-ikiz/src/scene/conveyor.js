@@ -13,7 +13,7 @@ export function createConveyor(materials) {
   const conveyorGroup = new THREE.Group();
   conveyorGroup.name = 'conveyor';
 
-  // Yan raylar (dış zarf z[-17, -11], üst yüzey y = 3 ile sıfır, böylece istasyonda ürün rahatça kayar)
+  // Yan raylar (dış zarf z[-17, -11], üst yüzey y = 3 ile sıfır)
   const northRail = createBoxFromBounds(
     c.x,
     [c.y[0], c.beltTopY],
@@ -30,7 +30,7 @@ export function createConveyor(materials) {
   );
   conveyorGroup.add(northRail, southRail);
 
-  // MDF bant yatağı (bant üst katmanının hemen altında)
+  // MDF bant yatağı
   const bedTopY = c.beltTopY - c.beltThickness;
   const bedBottomY = bedTopY - c.bedMdfThickness;
   const mdfBed = createBoxFromBounds(
@@ -57,13 +57,20 @@ export function createConveyor(materials) {
 
   // Gergi ve sürücü makaralar (x = -23.8 ve +13.8, çap 2.2 cm, eksen y = 1.8 cm)
   const rollerRadius = c.rollerDiameter * 0.5;
-  const rollerGeo = new THREE.CylinderGeometry(
+  const rollerCylinderGeo = new THREE.CylinderGeometry(
     rollerRadius,
     rollerRadius,
     c.rollerLength,
     d.rollerSegments,
   );
-  rollerGeo.rotateX(Math.PI * 0.5);
+  rollerCylinderGeo.rotateX(Math.PI * 0.5);
+
+  // Makara dönüşünün net görünmesi için yan yüzey işaret çubuğu
+  const markerGeo = new THREE.BoxGeometry(
+    rollerRadius * 1.85,
+    d.rollerMarkerWidth,
+    c.rollerLength + d.beltSlatHeightCm,
+  );
 
   const shaftGeo = new THREE.CylinderGeometry(
     d.shaftRadius,
@@ -77,11 +84,16 @@ export function createConveyor(materials) {
   const rollers = [];
 
   for (const rx of c.rollerX) {
-    const roller = new THREE.Mesh(rollerGeo, materials.plaOrange);
-    roller.position.set(rx, c.rollerAxisY, centerZ);
-    roller.castShadow = true;
-    conveyorGroup.add(roller);
-    rollers.push(roller);
+    const rollerPivot = new THREE.Group();
+    rollerPivot.position.set(rx, c.rollerAxisY, centerZ);
+
+    const rollerMesh = new THREE.Mesh(rollerCylinderGeo, materials.plaOrange);
+    rollerMesh.castShadow = true;
+    const markerMesh = new THREE.Mesh(markerGeo, materials.plaDark);
+    rollerPivot.add(rollerMesh, markerMesh);
+
+    conveyorGroup.add(rollerPivot);
+    rollers.push(rollerPivot);
 
     const shaft = new THREE.Mesh(shaftGeo, materials.metalSteel);
     shaft.position.set(rx, c.rollerAxisY, centerZ);
@@ -91,7 +103,7 @@ export function createConveyor(materials) {
   // Bant yüzeyi (z[-16, -12], üst yüzey y = 3.0)
   const topBelt = createBoxFromBounds(
     [c.rollerX[0], c.rollerX[1]],
-    [c.beltTopY - c.beltThickness, c.beltTopY],
+    [c.beltTopY - c.beltThickness, c.beltTopY - d.beltSlatHeightCm * 0.5],
     c.beltZ,
     materials.beltRubber,
     'beltTopSurface',
@@ -105,7 +117,6 @@ export function createConveyor(materials) {
     'beltReturnSurface',
   );
 
-  // Makara uçlarındaki yarım silindir bant dönüşleri
   const wrapRadius = rollerRadius + c.beltThickness;
   const wrapGeo = new THREE.CylinderGeometry(
     wrapRadius,
@@ -123,9 +134,43 @@ export function createConveyor(materials) {
 
   conveyorGroup.add(topBelt, bottomBelt);
 
+  // Bant hareketini gözle görünür kılan enine bant dikiş/şerit çizgileri (üst yüzey y = 3.0 ile sıfır)
+  const spanLength = c.rollerX[1] - c.rollerX[0];
+  const slatCount = Math.floor(spanLength / d.beltSlatSpacingCm);
+  const actualSpacing = spanLength / slatCount;
+  const slatGeo = new THREE.BoxGeometry(
+    d.beltSlatWidthCm,
+    d.beltSlatHeightCm,
+    c.beltWidth - d.beltSlatWidthCm,
+  );
+  const beltCenterZ = (c.beltZ[0] + c.beltZ[1]) * 0.5;
+  const slatY = c.beltTopY - d.beltSlatHeightCm * 0.5;
+  const slats = [];
+
+  for (let i = 0; i < slatCount; i += 1) {
+    const slat = new THREE.Mesh(slatGeo, materials.beltSlat);
+    slat.position.set(c.rollerX[0] + i * actualSpacing, slatY, beltCenterZ);
+    slat.receiveShadow = true;
+    conveyorGroup.add(slat);
+    slats.push({ mesh: slat, baseOffset: i * actualSpacing });
+  }
+
+  function setBeltDistance(distanceCm) {
+    const angleRad = -distanceCm / wrapRadius;
+    for (const rPivot of rollers) {
+      rPivot.rotation.z = angleRad;
+    }
+
+    for (const s of slats) {
+      const wrapped = (((s.baseOffset + distanceCm) % spanLength) + spanLength) % spanLength;
+      s.mesh.position.x = c.rollerX[0] + wrapped;
+    }
+  }
+
   return {
     group: conveyorGroup,
     rollers,
+    setBeltDistance,
   };
 }
 
@@ -142,7 +187,6 @@ export function createBeltMotor(materials) {
 
   const splitZ = m.z[0] + (m.z[1] - m.z[0]) * 0.35;
 
-  // 3D baskı motor tutucu braket (ray dışına vidalı)
   const bracket = createBoxFromBounds(
     m.x,
     m.y,
@@ -152,7 +196,6 @@ export function createBeltMotor(materials) {
   );
   motorGroup.add(bracket);
 
-  // Redüktör kutusu (pirinç/metal görünüm)
   const gearboxEndZ = m.z[0] + (m.z[1] - m.z[0]) * 0.62;
   const gearbox = createBoxFromBounds(
     [m.x[0] + d.wallThickness, m.x[1] - d.wallThickness],
@@ -163,7 +206,6 @@ export function createBeltMotor(materials) {
   );
   motorGroup.add(gearbox);
 
-  // Silindirik 12V DC motor gövdesi
   const bodyLen = m.z[1] - gearboxEndZ;
   const bodyRadius = (m.x[1] - m.x[0]) * 0.42;
   const bodyGeo = new THREE.CylinderGeometry(bodyRadius, bodyRadius, bodyLen, d.rollerSegments);

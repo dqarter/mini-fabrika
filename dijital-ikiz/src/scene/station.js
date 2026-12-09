@@ -78,7 +78,26 @@ export function createStation(materials) {
   eye1.position.set(ir.x - d.irEyeRadius * 1.4, ir.y - d.irEyeLength * 0.4, ir.z);
   const eye2 = new THREE.Mesh(eyeGeo, materials.plaLight);
   eye2.position.set(ir.x + d.irEyeRadius * 1.4, ir.y - d.irEyeLength * 0.4, ir.z);
-  stationIrGroup.add(irPcb, eye1, eye2);
+
+  // IR20 kartı üstünde yeşil algılama LED'i ve aşağı inen ince IR ışın çizgisi
+  const irLedGeo = new THREE.SphereGeometry(d.irStatusLedRadius, d.rollerSegments, d.rollerSegments);
+  const irStatusLed = new THREE.Mesh(irLedGeo, materials.irStatusLed);
+  irStatusLed.position.set(ir.x, ir.y + mod.y + d.irStatusLedRadius * 0.4, ir.z - mod.z * 0.25);
+
+  const beamHeight = ir.y - conv.beltTopY;
+  const beamGeo = new THREE.CylinderGeometry(d.irBeamRadius, d.irBeamRadius, beamHeight, 12);
+  const irBeamMesh = new THREE.Mesh(beamGeo, materials.irBeam);
+  irBeamMesh.position.set(ir.x, conv.beltTopY + beamHeight * 0.5, ir.z);
+
+  stationIrGroup.add(irPcb, eye1, eye2, irStatusLed, irBeamMesh);
+
+  function setStationIrActive(active) {
+    const c = MAKET_STYLE.colors;
+    materials.irStatusLed.color.setHex(active ? c.irLedOn : c.irLedOff);
+    materials.irStatusLed.emissive.setHex(active ? c.irLedOn : 0x000000);
+    materials.irStatusLed.emissiveIntensity = active ? 0.8 : 0;
+    materials.irBeam.opacity = active ? d.irBeamActiveOpacity : d.irBeamIdleOpacity;
+  }
 
   // 3. İtici (SG90/MG90S + krank-kayar + kürek)
   const p = LAYOUT_2A4.pusher;
@@ -283,6 +302,7 @@ export function createStation(materials) {
   return {
     stationMarker: stationGroup,
     stationIr: stationIrGroup,
+    setStationIrActive,
     pusher: pusherGroup,
     setPusherStroke,
     pickupPocket: pocketGroup,

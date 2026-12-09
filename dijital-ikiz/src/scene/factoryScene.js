@@ -5,6 +5,7 @@ import { createBoard } from './board.js';
 import { createControlRoom } from './controlRoom.js';
 import { createBeltMotor, createConveyor } from './conveyor.js';
 import { createMaterials } from './materials.js';
+import { createProductsLayer } from './products.js';
 import { createStation } from './station.js';
 
 /**
@@ -23,6 +24,7 @@ export function buildFactoryScene() {
   const bins = createBins(materials);
   const armBase = createArmBase(materials);
   const controlRoom = createControlRoom(materials);
+  const productsLayer = createProductsLayer();
 
   root.add(
     board,
@@ -38,6 +40,7 @@ export function buildFactoryScene() {
     bins.goodBin,
     armBase.group,
     controlRoom.group,
+    productsLayer.group,
   );
 
   return {
@@ -47,9 +50,11 @@ export function buildFactoryScene() {
       board,
       conveyor: conveyor.group,
       conveyorRollers: conveyor.rollers,
+      setBeltDistance: conveyor.setBeltDistance,
       beltMotor,
       stationMarker: station.stationMarker,
       stationIr: station.stationIr,
+      setStationIrActive: station.setStationIrActive,
       pusher: station.pusher,
       setPusherStroke: station.setPusherStroke,
       pickupPocket: station.pickupPocket,
@@ -64,6 +69,8 @@ export function buildFactoryScene() {
       roomDoorPivot: controlRoom.doorPivot,
       roomFanRotor: controlRoom.fanRotor,
       roomAlarmLed: controlRoom.alarmLedMesh,
+      productsGroup: productsLayer.group,
+      syncProducts: productsLayer.syncProducts,
     },
   };
 }

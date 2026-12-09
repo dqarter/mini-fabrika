@@ -57,6 +57,17 @@ export function createMaterials() {
       opacity: MAKET_STYLE.dims.roomLidOpacity,
     }),
     stationStripe: new THREE.MeshStandardMaterial({ color: c.stationStripe, roughness: 0.5 }),
+    beltSlat: new THREE.MeshStandardMaterial({ color: c.beltSlat, roughness: 0.85 }),
+    irStatusLed: new THREE.MeshStandardMaterial({
+      color: c.irLedOff,
+      emissive: 0x000000,
+      roughness: 0.3,
+    }),
+    irBeam: new THREE.MeshBasicMaterial({
+      color: c.irBeam,
+      transparent: true,
+      opacity: MAKET_STYLE.dims.irBeamIdleOpacity,
+    }),
   };
 }
 

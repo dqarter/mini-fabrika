@@ -60,25 +60,120 @@
         border-radius: 8px;
         padding: 6px;
       }
-      #camera-bar button {
-        background: transparent;
+      #camera-bar button,
+      #control-panel button {
+        background: rgba(255, 255, 255, 0.04);
         color: #cbd5e1;
-        border: 1px solid rgba(255, 255, 255, 0.12);
+        border: 1px solid rgba(255, 255, 255, 0.14);
         border-radius: 6px;
-        padding: 5px 10px;
+        padding: 6px 11px;
         font-size: 12px;
         font-weight: 500;
         cursor: pointer;
         transition: background 0.15s, color 0.15s, border-color 0.15s;
       }
-      #camera-bar button:hover {
-        background: rgba(255, 255, 255, 0.08);
+      #camera-bar button:hover,
+      #control-panel button:hover {
+        background: rgba(255, 255, 255, 0.1);
         color: #ffffff;
       }
-      #camera-bar button.active {
+      #camera-bar button.active,
+      #control-panel button.active {
         background: #2563eb;
         border-color: #3b82f6;
         color: #ffffff;
+      }
+      #control-panel {
+        position: absolute;
+        bottom: 14px;
+        left: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        background: rgba(20, 24, 32, 0.92);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 10px;
+        padding: 10px 12px;
+        max-width: calc(100vw - 28px);
+      }
+      #control-panel .panel-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+      #control-panel .btn-primary {
+        background: #ea580c;
+        border-color: #f97316;
+        color: #ffffff;
+        font-weight: 600;
+      }
+      #control-panel .btn-primary:hover {
+        background: #f97316;
+      }
+      #control-panel .btn-subtle {
+        color: #9ca3af;
+      }
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 6px;
+        padding: 4px 9px;
+        font-size: 12px;
+      }
+      .status-label {
+        color: #9ca3af;
+        font-size: 12px;
+      }
+      .text-active {
+        color: #4ade80;
+      }
+      .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #475569;
+        display: inline-block;
+      }
+      .status-dot.ir-on {
+        background: #4ade80;
+        box-shadow: 0 0 6px #4ade80;
+      }
+      .speed-group {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        margin-left: auto;
+      }
+      #control-panel .btn-speed {
+        padding: 4px 8px;
+        font-size: 11px;
+      }
+      .panel-mqtt {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 11px;
+        background: rgba(15, 18, 25, 0.85);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 6px;
+        padding: 5px 8px;
+      }
+      .mqtt-topic {
+        color: #38bdf8;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      #mqtt-last-payload {
+        color: #cbd5e1;
+        font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 440px;
       }
     </style>
   </head>
@@ -86,7 +181,7 @@
     <div id="app">
       <div id="hud-header">
         <h1>Fabrika Maketi — Dijital İkiz (70 × 40 cm)</h1>
-        <p id="stage-label">Aşama 1: Statik Sahne (Bölüm 2A.4 Yerleşimi)</p>
+        <p id="stage-label">Aşama 2: Bant, Ürün ve IR20 Algılama</p>
       </div>
     </div>
     <script type="module" src="/src/main.js"></script>

@@ -185,10 +185,19 @@ export const ARM_CONFIG = Object.freeze({
 export const PRODUCT_CONFIG = Object.freeze({
   sizeCm: 3,
   spawnX: -22,
+  minSpawnGapCm: 4.0,
+  beltSpeedRangeCmPerSec: Object.freeze([2, 15]),
+  rejectBoxRestSlots: Object.freeze([
+    Object.freeze({ x: 16.9, z: -15.6 }),
+    Object.freeze({ x: 19.7, z: -15.6 }),
+    Object.freeze({ x: 16.9, z: -12.4 }),
+    Object.freeze({ x: 19.7, z: -12.4 }),
+  ]),
   colors: Object.freeze({
+    woodDefault: 0xd4a373,
+    woodEdge: 0x5c3a21,
     ok: 0x22c55e,
     defective: 0xef4444,
-    unknown: 0xd97706,
   }),
 });
 
@@ -302,6 +311,10 @@ export const MAKET_STYLE = Object.freeze({
     roomDoor: 0x94a3b8,
     roomLid: 0xe2e8f0,
     stationStripe: 0xfacc15,
+    beltSlat: 0x3b495e,
+    irLedOff: 0x14532d,
+    irLedOn: 0x4ade80,
+    irBeam: 0xef4444,
   }),
   // Küçük yapısal kalınlıklar (tüm sihirli sayılar burada toplanır)
   dims: Object.freeze({
@@ -312,12 +325,20 @@ export const MAKET_STYLE = Object.freeze({
     rollerSegments: 24,
     cylinderSegments: 28,
     conveyorRailWidth: 0.5,
+    beltSlatSpacingCm: 4.5,
+    beltSlatWidthCm: 0.22,
+    beltSlatHeightCm: 0.03,
+    rollerMarkerWidth: 0.24,
     stationStripeWidth: 0.4,
     stationStripeHeight: 0.04,
     irArmThickness: 0.4,
     irModuleSize: Object.freeze({ x: 1.4, y: 0.5, z: 2.2 }),
     irEyeRadius: 0.18,
     irEyeLength: 0.35,
+    irStatusLedRadius: 0.18,
+    irBeamRadius: 0.05,
+    irBeamIdleOpacity: 0.2,
+    irBeamActiveOpacity: 0.65,
     pusherBaseTopY: 4.8,
     pusherServoSize: Object.freeze({ x: 1.22, y: 2.28, z: 2.28 }),
     pusherLinkThickness: 0.25,
