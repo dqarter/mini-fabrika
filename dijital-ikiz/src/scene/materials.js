@@ -63,6 +63,11 @@ export function createMaterials() {
       emissive: 0x000000,
       roughness: 0.3,
     }),
+    pocketIrStatusLed: new THREE.MeshStandardMaterial({
+      color: c.irLedOff,
+      emissive: 0x000000,
+      roughness: 0.3,
+    }),
     irBeam: new THREE.MeshBasicMaterial({
       color: c.irBeam,
       transparent: true,

@@ -246,7 +246,19 @@ export function createStation(materials) {
     materials.plaDark,
     'pocketIrBracket',
   );
-  pocketIrGroup.add(pirPcb, pirMount);
+  const pocketIrLed = new THREE.Mesh(
+    new THREE.SphereGeometry(d.irStatusLedRadius, d.rollerSegments, d.rollerSegments),
+    materials.pocketIrStatusLed,
+  );
+  pocketIrLed.position.set(pir.x + mod.y * 0.5, pir.y + mod.x * 0.5 + d.irStatusLedRadius * 0.4, pir.z);
+  pocketIrGroup.add(pirPcb, pirMount, pocketIrLed);
+
+  function setPocketIrActive(active) {
+    const c = MAKET_STYLE.colors;
+    materials.pocketIrStatusLed.color.setHex(active ? c.irLedOn : c.irLedOff);
+    materials.pocketIrStatusLed.emissive.setHex(active ? c.irLedOn : 0x000000);
+    materials.pocketIrStatusLed.emissiveIntensity = active ? 0.85 : 0;
+  }
 
   // 6. Webcam direği ve kamerası (x[-11, -9], z[-19, -18], y[0, 17.5])
   const cam = LAYOUT_2A4.webcam;
@@ -307,6 +319,7 @@ export function createStation(materials) {
     setPusherStroke,
     pickupPocket: pocketGroup,
     pocketIr: pocketIrGroup,
+    setPocketIrActive,
     webcam: webcamGroup,
   };
 }

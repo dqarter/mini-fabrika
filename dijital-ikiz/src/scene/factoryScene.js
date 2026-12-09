@@ -59,6 +59,7 @@ export function buildFactoryScene() {
       setPusherStroke: station.setPusherStroke,
       pickupPocket: station.pickupPocket,
       pocketIr: station.pocketIr,
+      setPocketIrActive: station.setPocketIrActive,
       webcam: station.webcam,
       rejectBox: bins.rejectBox,
       goodBin: bins.goodBin,

@@ -206,6 +206,7 @@ export const TIMING_CONFIG = Object.freeze({
   decisionTimeoutSec: 5,
   irCenteringDistanceCm: 1.5,
   yoloDelayRangeSec: Object.freeze([0.35, 0.8]),
+  yoloConfidenceRange: Object.freeze([0.86, 0.99]),
   defaultDefectRate: 0.25,
   pusherForwardSec: 0.4,
   pusherReturnSec: 0.4,

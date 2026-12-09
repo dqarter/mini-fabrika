@@ -1,6 +1,7 @@
 import { TIMING_CONFIG } from './config.js';
 import { createEventBus } from './core/eventBus.js';
 import { createLineLogic } from './core/lineLogic.js';
+import { createMockYolo } from './mock/yolo.js';
 import { createWorld } from './scene/world.js';
 import { createCameraBar } from './ui/cameraBar.js';
 import { createPanel } from './ui/panel.js';
@@ -8,6 +9,7 @@ import { createPanel } from './ui/panel.js';
 const appContainer = document.getElementById('app');
 const eventBus = createEventBus();
 const lineLogic = createLineLogic({ eventBus });
+const mockYolo = createMockYolo({ eventBus });
 const world = createWorld(appContainer);
 
 let simSpeedMultiplier = TIMING_CONFIG.defaultSimSpeed;
@@ -18,6 +20,10 @@ createCameraBar(appContainer, (presetKey) => {
 
 const panel = createPanel(appContainer, {
   eventBus,
+  mockYolo,
+  onTakePocketProduct: () => {
+    lineLogic.takePocketProduct();
+  },
   onSimSpeedChange: (mult) => {
     simSpeedMultiplier = mult;
   },
@@ -35,11 +41,15 @@ function animate(nowMs) {
   );
   lastTimeMs = nowMs;
 
-  lineLogic.update(rawDtSec * simSpeedMultiplier);
+  const scaledDt = rawDtSec * simSpeedMultiplier;
+  mockYolo.update(scaledDt);
+  lineLogic.update(scaledDt);
 
   const state = lineLogic.getState();
   parts.setBeltDistance(state.beltDistanceCm);
   parts.setStationIrActive(state.stationIrActive);
+  parts.setPocketIrActive(state.pocketIrActive);
+  parts.setPusherStroke(state.pusherProgress);
   parts.syncProducts(state.products);
   panel.updateIndicators(state);
 
@@ -51,9 +61,9 @@ requestAnimationFrame((t) => {
   animate(t);
 });
 
-// Geliştirme sırasında inceleme kolaylığı
 window.__DIJITAL_IKIZ__ = {
   eventBus,
   lineLogic,
+  mockYolo,
   world,
 };
