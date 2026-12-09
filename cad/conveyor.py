@@ -47,8 +47,8 @@ def roller(drive):
     cuts = [cyl(0, 0, L - pocket_h, L + E, pocket_d)]           # üst uç: rulman
     if drive:
         # alt uç: N20 mili için D delik (12 mm derin; uzun mil de girer), üst taraf M4 vida boşluğu
-        d = N20["shaft_d"] + 0.15
-        flat_off = N20["shaft_flat"] + 0.1 - d / 2
+        d = N20["shaft_d"] + FIT["d_shaft"]
+        flat_off = N20["shaft_flat"] - N20["shaft_d"] / 2 + 0.1   # düz yüz, milin düz yüzünden 0.1 mm geride
         dcut = cyl(0, 0, -E, 12, d, 48) - box(flat_off, d, -d, d, -E - 1, 13)
         cuts += [dcut, cyl(0, 0, 12 + 1, L, FIT["m4_clear"] + 0.4)]
     else:

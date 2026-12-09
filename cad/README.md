@@ -58,3 +58,7 @@ Montaj:
 4. Makara şişkin (ortası 0,6 mm kalın): bant gerilince kendiliğinden ortaya gelir. Kayarsa gergiyi biraz artır.
 
 Doğrulanmamış varsayımlar (parçalar gelince ölçülecek): N20 redüktör kesiti 12 x 10 mm, mil 3 mm D ve 10 mm boy, bant kalınlığı 1 mm.
+
+## Deneme parçası sonucu (2026-12-09)
+
+Düz kenarlı yuvalar (servo, somun) ölçüye tam çıktı; yuvarlak delikler 0,2-0,3 mm dar çıktı. `params.py` içindeki yuvarlak delik değerleri buna göre büyütüldü, bant parçaları yeniden üretildi. Servo yuvası boşluğu servolar gelince gerçek servoyla denenecek. EEZYbotARM parçalarının delikleri de aynı şekilde dar çıkar: M4 delikler 4 mm matkapla, 606zz yatağı hafif zımparayla açılır.

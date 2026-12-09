@@ -26,14 +26,17 @@ M3 = {
     "nut_flats": 5.5,              # M3 somun anahtar ağzı
 }
 
-# Baskı toleransları (deneme parçasından sonra güncellenecek)
+# Baskı toleransları. Deneme parçası ölçümü (2026-12-09, arkadaşın Ender 3 V3, PLA):
+#   Düz kenarlar ölçüye tam çıkıyor: servo yuvaları 23.10 x 12.52 (çizim 23.1 x 12.5),
+#   41.10 x 20.30 (41.1 x 20.2), 41.22 x 20.47 (41.3 x 20.4); somun yuvaları 5.77 / 6.07 (5.8 / 6.1).
+#   Yuvarlak delikler 0.2-0.3 mm dar çıkıyor: 2.5→2.04, 2.8→2.52, 3.1→2.90, 3.4→3.15, 3.7→3.52.
+# Bu yüzden yuvarlak delik değerleri "çizilecek çap"tır (baskıda yaklaşık 0.25 mm küçülür).
 FIT = {
-    "servo_slot": 0.3,             # servo yuvası: gövde + bu değer
-    "hole_m3_clear": 3.4,          # M3 vidanın rahat geçtiği delik çapı
-    "hole_m3_tap": 2.8,            # M3 vidanın plastiğe diş açtığı delik çapı
-    "nut_trap_extra": 0.3,         # somun yuvası: anahtar ağzı + bu değer
+    "servo_slot": 0.3,             # servo yuvası: gövde + bu değer (servolar gelince denenecek)
+    "hole_m3_clear": 3.7,          # basılınca ~3.5: M3 rahat geçer
+    "hole_m3_tap": 2.8,            # basılınca ~2.5: M3 plastiğe diş açar
+    "nut_trap_extra": 0.3,         # somun yuvası: anahtar ağzı + bu değer (5.77 ölçüldü, M3 somun sıkı oturur)
 }
-
 SEGMENTS = 64                      # daire çözünürlüğü
 
 # Bant (spesifikasyon 2A.4: bant x[-25,15] cm, genişlik 4 cm, bant üstü 3 cm, makara eksenleri x -23.8 ve 13.8 cm).
@@ -63,8 +66,9 @@ BED = {
     "post_x": (-170.0, -110.0, 50.0),  # destek çiftleri (istasyon x -80..-20 boş kalır)
 }
 FIT.update({
-    "bearing_press": 0.15,         # rulman yuvası: dış çap + bu değer
-    "m4_clear": 4.4,
-    "m4_tap": 3.5,                 # M4 vida plastiğe diş açarak tutunur
-    "wood_screw": 3.4,             # 3 mm ağaç (sunta) vidası geçiş deliği
+    "bearing_press": 0.4,          # rulman yuvası: dış çap + bu değer (basılınca ~+0.15, hafif sıkı geçme)
+    "d_shaft": 0.35,               # N20 D mil deliği: mil çapı + bu değer (basılınca ~3.1)
+    "m4_clear": 4.7,               # basılınca ~4.45
+    "m4_tap": 3.6,                 # basılınca ~3.35: M4 vida plastiğe diş açar
+    "wood_screw": 3.7,             # basılınca ~3.45: 3 mm sunta vidası geçer
 })
