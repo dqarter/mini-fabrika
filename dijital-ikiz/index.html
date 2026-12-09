@@ -33,7 +33,7 @@
         position: absolute;
         top: 12px;
         left: 12px;
-        background: rgba(20, 24, 32, 0.85);
+        background: rgba(20, 24, 32, 0.88);
         border: 1px solid rgba(255, 255, 255, 0.12);
         border-radius: 8px;
         padding: 8px 14px;
@@ -49,13 +49,44 @@
         color: #9ca3af;
         margin-top: 2px;
       }
+      #camera-bar {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        display: flex;
+        gap: 6px;
+        background: rgba(20, 24, 32, 0.88);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 8px;
+        padding: 6px;
+      }
+      #camera-bar button {
+        background: transparent;
+        color: #cbd5e1;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 6px;
+        padding: 5px 10px;
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background 0.15s, color 0.15s, border-color 0.15s;
+      }
+      #camera-bar button:hover {
+        background: rgba(255, 255, 255, 0.08);
+        color: #ffffff;
+      }
+      #camera-bar button.active {
+        background: #2563eb;
+        border-color: #3b82f6;
+        color: #ffffff;
+      }
     </style>
   </head>
   <body>
     <div id="app">
       <div id="hud-header">
         <h1>Fabrika Maketi — Dijital İkiz (70 × 40 cm)</h1>
-        <p id="stage-label">Aşama 0: Boş Sahne İskelesi</p>
+        <p id="stage-label">Aşama 1: Statik Sahne (Bölüm 2A.4 Yerleşimi)</p>
       </div>
     </div>
     <script type="module" src="/src/main.js"></script>
