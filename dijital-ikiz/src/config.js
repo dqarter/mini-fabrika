@@ -171,6 +171,18 @@ export const ARM_CONFIG = Object.freeze({
   parallelogramShortCm: 4.3,
   gripperTipOffsetCm: 7.5, // ön mafsaldan tutucu merkezine yaklaşık 70-80 mm
   pocketTcpY: 4.6,         // cep alma noktasında TCP yüksekliği
+  carryHoverTcpY: 11.5,    // taşıma sırasında güvenli geçiş yüksekliği
+  binReleaseTcpY: 6.5,     // 5 cm hazne duvarı üstünde güvenli bırakma yüksekliği
+  gripRetryLiftTcpY: 7.5,  // tutma hatasında kısa kalkış yüksekliği
+  gripActionDurationSec: 0.25,
+  homeAnglesDeg: Object.freeze({
+    baseDeg: 112.5,
+    mainArmDeg: 75,
+    forearmAbsDeg: -25,
+    gripperDeg: 44,
+  }),
+  gripperOpenDeg: 44,
+  gripperClosedDeg: 10,
   limitsDeg: Object.freeze({
     base: Object.freeze([67.5, 157.5]),      // 2:1 dişliyle ~90 derece
     mainArm: Object.freeze([30, 150]),       // ana kol açısı
@@ -178,6 +190,7 @@ export const ARM_CONFIG = Object.freeze({
     gripper: Object.freeze([0, 54]),         // iki parmak toplam açılma (~2x27 derece)
   }),
   maxJointSpeedDegPerSec: 90,
+  maxGripSpeedDegPerSec: 160,
   maxPickRetries: 2,
 });
 
@@ -361,6 +374,17 @@ export const MAKET_STYLE = Object.freeze({
     armSidePlateSpacingX: 2.0,
     armServoBlockSize: Object.freeze({ x: 2.0, y: 4.1, z: 4.1 }),
     armPinRadius: 0.25,
+    armBeamWidth: 1.1,
+    armBeamThickness: 0.7,
+    armRodThickness: 0.3,
+    armClawBridgeWidth: 2.4,
+    armClawRailWidth: 5.4,
+    armFingerLength: 4.4,
+    armFingerThickness: 0.4,
+    armFingerHeight: 1.4,
+    armFingerPivotHalfGap: 0.9,
+    armFingerClosedHalfGap: 1.55,
+    armFingerOpenExtraGap: 0.95,
     roomWallThickness: 0.4,
     roomLidThickness: 0.25,
     roomLidOpacity: 0.32,

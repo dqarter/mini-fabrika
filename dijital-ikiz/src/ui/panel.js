@@ -1,15 +1,14 @@
 import { LAYOUT_2A4, MQTT_TOPICS, TIMING_CONFIG } from '../config.js';
 
 /**
- * Aşama 3 Kontrol ve İzleme Paneli:
- * - Ürün koyma, bant kontrolü, cebi elle boşaltma (Aşama 4 robot kol öncesi test kolaylığı)
- * - Sahte YOLOv8 modları (Otomatik oran / Hep OK / Hep HATALI / 5 sn Zaman Aşımı) ve hata oranı kaydırıcısı
- * - Simülasyon hızı (0.5x / 1x / 2x / 4x)
- * - Canlı Bant, İstasyon IR20, Alma Cebi IR20, Son Karar ve MQTT olay göstergesi
+ * Aşama 4 Kontrol ve İzleme Paneli:
+ * - Ürün koyma, bant kontrolü, kol tutma hatası senaryosu (2 tekrar + arıza testi)
+ * - YOLOv8 modları ve hata oranı
+ * - Canlı Bant, İstasyon IR, Alma Cebi, Robot Kol (EEZYbotARM MK2) durumu, Sağlam Haznesi sayacı ve MQTT satırı
  */
 export function createPanel(
   container,
-  { eventBus, mockYolo, onTakePocketProduct, onSimSpeedChange },
+  { eventBus, mockYolo, onInjectArmSlip, onSimSpeedChange },
 ) {
   const panel = document.createElement('div');
   panel.id = 'control-panel';
@@ -19,9 +18,9 @@ export function createPanel(
   panel.innerHTML = `
     <div class="panel-row panel-actions">
       <button type="button" id="btn-spawn-product" class="btn-primary">+ Ürünü Banda Koy</button>
-      <button type="button" id="btn-take-pocket">Cebi Boşalt</button>
       <button type="button" id="btn-belt-start">Bandı Başlat</button>
       <button type="button" id="btn-belt-stop">Bandı Durdur</button>
+      <button type="button" id="btn-arm-slip" title="Sonraki tutmada 1 kez kayma veya 3 kez kayma (arıza) dener">Kol Tutma Hatası (1x)</button>
       <button type="button" id="btn-line-reset" class="btn-subtle">Sıfırla</button>
     </div>
     <div class="panel-row panel-yolo">
@@ -42,17 +41,20 @@ export function createPanel(
         <strong id="status-belt">Durdu (${LAYOUT_2A4.conveyor.speedCmPerSec} cm/s)</strong>
       </div>
       <div class="status-pill">
-        <span class="status-dot" id="status-ir-dot"></span>
-        <span class="status-label">İstasyon IR:</span>
-        <strong id="status-ir-text">Boş</strong>
-      </div>
-      <div class="status-pill">
         <span class="status-dot" id="status-pocket-dot"></span>
         <span class="status-label">Alma Cebi:</span>
         <strong id="status-pocket-text">Boş</strong>
       </div>
       <div class="status-pill">
-        <span class="status-label">Son Karar:</span>
+        <span class="status-label">Robot Kol:</span>
+        <strong id="status-arm">Hazır</strong>
+      </div>
+      <div class="status-pill">
+        <span class="status-label">Sağlam Hazne:</span>
+        <strong id="status-bin-count">0 (Sıradaki: #1)</strong>
+      </div>
+      <div class="status-pill">
+        <span class="status-label">Karar:</span>
         <strong id="status-decision">—</strong>
       </div>
       <div class="speed-group" id="sim-speed-group">
@@ -68,19 +70,19 @@ export function createPanel(
   container.appendChild(panel);
 
   const btnSpawn = panel.querySelector('#btn-spawn-product');
-  const btnTakePocket = panel.querySelector('#btn-take-pocket');
   const btnStart = panel.querySelector('#btn-belt-start');
   const btnStop = panel.querySelector('#btn-belt-stop');
+  const btnArmSlip = panel.querySelector('#btn-arm-slip');
   const btnReset = panel.querySelector('#btn-line-reset');
   const defectSlider = panel.querySelector('#input-defect-rate');
   const defectLabel = panel.querySelector('#label-defect-rate');
   const yoloButtons = panel.querySelectorAll('.btn-yolo');
 
   const beltEl = panel.querySelector('#status-belt');
-  const irDotEl = panel.querySelector('#status-ir-dot');
-  const irTextEl = panel.querySelector('#status-ir-text');
   const pocketDotEl = panel.querySelector('#status-pocket-dot');
   const pocketTextEl = panel.querySelector('#status-pocket-text');
+  const armEl = panel.querySelector('#status-arm');
+  const binCountEl = panel.querySelector('#status-bin-count');
   const decisionEl = panel.querySelector('#status-decision');
   const mqttTopicEl = panel.querySelector('#mqtt-last-topic');
   const mqttPayloadEl = panel.querySelector('#mqtt-last-payload');
@@ -123,16 +125,18 @@ export function createPanel(
     eventBus.publish(MQTT_TOPICS.FEED_CMD, {});
   });
 
-  btnTakePocket.addEventListener('click', () => {
-    onTakePocketProduct();
-  });
-
   btnStart.addEventListener('click', () => {
     eventBus.publish(MQTT_TOPICS.CONVEYOR_CMD, { komut: 'baslat' });
   });
 
   btnStop.addEventListener('click', () => {
     eventBus.publish(MQTT_TOPICS.CONVEYOR_CMD, { komut: 'durdur' });
+  });
+
+  btnArmSlip.addEventListener('click', () => {
+    onInjectArmSlip(1);
+    btnArmSlip.classList.add('active');
+    setTimeout(() => btnArmSlip.classList.remove('active'), 600);
   });
 
   btnReset.addEventListener('click', () => {
@@ -164,22 +168,38 @@ export function createPanel(
     showMqtt(topic, payload);
   });
 
-  function updateIndicators({
-    beltRunning,
-    beltSpeedCmPerSec,
-    stationIrActive,
-    pocketIrActive,
-  }) {
-    beltEl.textContent = beltRunning
-      ? `Çalışıyor (${beltSpeedCmPerSec} cm/s)`
-      : `Durdu (${beltSpeedCmPerSec} cm/s)`;
-    beltEl.classList.toggle('text-active', beltRunning);
+  eventBus.subscribe(MQTT_TOPICS.STORAGE_CMD, (payload, topic) => {
+    showMqtt(topic, payload);
+  });
 
-    irDotEl.classList.toggle('ir-on', stationIrActive);
-    irTextEl.textContent = stationIrActive ? 'Algıladı' : 'Boş';
+  eventBus.subscribe(MQTT_TOPICS.STORAGE_STATUS, (payload, topic) => {
+    showMqtt(topic, payload);
+  });
 
-    pocketDotEl.classList.toggle('ir-on', pocketIrActive);
-    pocketTextEl.textContent = pocketIrActive ? 'Dolu' : 'Boş';
+  function updateIndicators(lineState, armState) {
+    beltEl.textContent = lineState.beltRunning
+      ? `Çalışıyor (${lineState.beltSpeedCmPerSec} cm/s)`
+      : `Durdu (${lineState.beltSpeedCmPerSec} cm/s)`;
+    beltEl.classList.toggle('text-active', lineState.beltRunning);
+
+    pocketDotEl.classList.toggle('ir-on', lineState.pocketIrActive);
+    pocketTextEl.textContent = lineState.pocketIrActive ? 'Dolu' : 'Boş';
+
+    if (armState.state === 'FAULT') {
+      armEl.textContent = `ARIZA (${armState.faultReason})`;
+      armEl.className = 'text-danger';
+    } else if (armState.state === 'BUSY') {
+      armEl.textContent =
+        armState.retriesUsed > 0
+          ? `Meşgul (Tekrar #${armState.retriesUsed})`
+          : 'Meşgul';
+      armEl.className = 'text-active';
+    } else {
+      armEl.textContent = 'Hazır';
+      armEl.className = '';
+    }
+
+    binCountEl.textContent = `${armState.storedCount} (Sıradaki: #${armState.nextSlotIndex + 1})`;
   }
 
   return {

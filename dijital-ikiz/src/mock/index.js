@@ -1,7 +1,44 @@
+import { MQTT_TOPICS } from '../config.js';
+
 /**
- * Sahte donanım modelleri (ESP32 #1, ESP32 #2 ve YOLOv8)
- * Aşama 2-5 boyunca adım adım doldurulacaktır.
+ * PC Koordinatör Modülü (Aşama 4):
+ * Spesifikasyon 2A.4 kuralı:
+ * "Cep IR'ı 'dolu' bildirince PC kola `depo/komut {kol: 'A', hedef: 'hazne'}` gönderir."
  */
-export function createMockDevices() {
-  return {};
+export function createPcCoordinator({ eventBus }) {
+  let pocketFull = false;
+  let armAvailable = true;
+
+  function tryDispatchArm() {
+    if (pocketFull && armAvailable) {
+      armAvailable = false;
+      eventBus.publish(MQTT_TOPICS.STORAGE_CMD, {
+        kol: 'A',
+        hedef: 'hazne',
+      });
+    }
+  }
+
+  const unsubBuffer = eventBus.subscribe(MQTT_TOPICS.BUFFER_STATUS, (payload = {}) => {
+    pocketFull = payload.durum === 'dolu';
+    tryDispatchArm();
+  });
+
+  const unsubStorage = eventBus.subscribe(MQTT_TOPICS.STORAGE_STATUS, (payload = {}) => {
+    if (payload.durum === 'tamam' || payload.durum === 'hazir') {
+      armAvailable = true;
+      tryDispatchArm();
+    } else if (payload.durum === 'mesgul' || payload.durum === 'ariza') {
+      armAvailable = false;
+    }
+  });
+
+  function dispose() {
+    unsubBuffer();
+    unsubStorage();
+  }
+
+  return {
+    dispose,
+  };
 }

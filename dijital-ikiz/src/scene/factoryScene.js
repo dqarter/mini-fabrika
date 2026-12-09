@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createArmLinks } from './arm.js';
 import { createArmBase } from './armBase.js';
 import { createBins } from './bins.js';
 import { createBoard } from './board.js';
@@ -23,6 +24,7 @@ export function buildFactoryScene() {
   const station = createStation(materials);
   const bins = createBins(materials);
   const armBase = createArmBase(materials);
+  const armLinks = createArmLinks(materials, armBase.turntableGroup);
   const controlRoom = createControlRoom(materials);
   const productsLayer = createProductsLayer();
 
@@ -39,6 +41,7 @@ export function buildFactoryScene() {
     bins.rejectBox,
     bins.goodBin,
     armBase.group,
+    armLinks.group,
     controlRoom.group,
     productsLayer.group,
   );
@@ -64,6 +67,8 @@ export function buildFactoryScene() {
       rejectBox: bins.rejectBox,
       goodBin: bins.goodBin,
       robotArmBase: armBase.group,
+      robotArmLinks: armLinks.group,
+      setArmPose: armLinks.setPose,
       armTurntable: armBase.turntableGroup,
       armShoulderPivot: armBase.shoulderPivot,
       controlRoom: controlRoom.group,

@@ -1,6 +1,8 @@
 import { TIMING_CONFIG } from './config.js';
+import { createArmLogic } from './core/armLogic.js';
 import { createEventBus } from './core/eventBus.js';
 import { createLineLogic } from './core/lineLogic.js';
+import { createPcCoordinator } from './mock/index.js';
 import { createMockYolo } from './mock/yolo.js';
 import { createWorld } from './scene/world.js';
 import { createCameraBar } from './ui/cameraBar.js';
@@ -9,6 +11,11 @@ import { createPanel } from './ui/panel.js';
 const appContainer = document.getElementById('app');
 const eventBus = createEventBus();
 const lineLogic = createLineLogic({ eventBus });
+const armLogic = createArmLogic({
+  eventBus,
+  takePocketProduct: () => lineLogic.takePocketProduct(),
+});
+const pcCoordinator = createPcCoordinator({ eventBus });
 const mockYolo = createMockYolo({ eventBus });
 const world = createWorld(appContainer);
 
@@ -21,8 +28,8 @@ createCameraBar(appContainer, (presetKey) => {
 const panel = createPanel(appContainer, {
   eventBus,
   mockYolo,
-  onTakePocketProduct: () => {
-    lineLogic.takePocketProduct();
+  onInjectArmSlip: (count) => {
+    armLogic.injectGripFailures(count);
   },
   onSimSpeedChange: (mult) => {
     simSpeedMultiplier = mult;
@@ -44,14 +51,18 @@ function animate(nowMs) {
   const scaledDt = rawDtSec * simSpeedMultiplier;
   mockYolo.update(scaledDt);
   lineLogic.update(scaledDt);
+  armLogic.update(scaledDt);
 
-  const state = lineLogic.getState();
-  parts.setBeltDistance(state.beltDistanceCm);
-  parts.setStationIrActive(state.stationIrActive);
-  parts.setPocketIrActive(state.pocketIrActive);
-  parts.setPusherStroke(state.pusherProgress);
-  parts.syncProducts(state.products);
-  panel.updateIndicators(state);
+  const lineState = lineLogic.getState();
+  const armState = armLogic.getState();
+
+  parts.setBeltDistance(lineState.beltDistanceCm);
+  parts.setStationIrActive(lineState.stationIrActive);
+  parts.setPocketIrActive(lineState.pocketIrActive);
+  parts.setPusherStroke(lineState.pusherProgress);
+  parts.setArmPose(armState.angles);
+  parts.syncProducts([...lineState.products, ...armState.products]);
+  panel.updateIndicators(lineState, armState);
 
   world.render();
 }
@@ -64,6 +75,8 @@ requestAnimationFrame((t) => {
 window.__DIJITAL_IKIZ__ = {
   eventBus,
   lineLogic,
+  armLogic,
+  pcCoordinator,
   mockYolo,
   world,
 };
