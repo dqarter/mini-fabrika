@@ -63,6 +63,7 @@ N20 = {
 }
 BED = {
     "mdf_t": 3.0,                  # bant yatağı MDF kalınlığı
+    "edge_gap": 1.0,               # MDF şerit (54 mm) her iki kenarda dudaktan 1 mm boşluklu: elle kesim ±1 mm tolere edilir
     "post_x": (-170.0, -110.0, 50.0),  # destek çiftleri (istasyon x -80..-20 boş kalır)
 }
 FIT.update({

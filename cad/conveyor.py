@@ -123,9 +123,9 @@ def bed_post():
     y_in, y_ledge, y_out = belt_half + 2.0, belt_half + 7.0, belt_half + 11.0
     ledge_z = BELT["top"] - BELT["thick"] - BED["mdf_t"]
     lip_z = BELT["top"] + 5.0
-    parts = [box(-7, 7, y_in, y_ledge, 0, ledge_z),
-             box(-7, 7, y_ledge + 0.2, y_out, 0, lip_z),
-             box(-7, 7, y_ledge - 0.01, y_ledge + 0.21, 0, ledge_z),
+    gap = BED["edge_gap"]                      # MDF kenarı ile dudak arası (elle kesim payı)
+    parts = [box(-7, 7, y_in, y_ledge + gap + 0.01, 0, ledge_z),
+             box(-7, 7, y_ledge + gap, y_out, 0, lip_z),
              box(-16, 16, y_in, y_out, 0, 3.0)]
     cuts = [cyl(x, (y_in + y_out) / 2, -E, 3 + E, FIT["wood_screw"]) for x in (-11.5, 11.5)]
     return (union(parts) - union(cuts)).translate((0, -(y_in + y_out) / 2, 0))
