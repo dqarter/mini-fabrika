@@ -14,3 +14,7 @@ __pycache__/
 # Kol STL kopyaları (py cad/kol_stl.py ile vendor zip'inden üretilir)
 cad/stl/kol/
 baski_paketi.zip
+
+# Videolar (büyük dosya, depoya girmez)
+*.mp4
+*.mov
