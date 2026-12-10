@@ -48,7 +48,16 @@ Zorunlular yaklaşık 230-450 TL, önerilenlerle birlikte yaklaşık 760-1.100 T
 
 Kontrol edilecekler (parçalar gelince): MG996R'ların 180 derece olduğu, eldeki ESP32'nin WROOM-32 ve OLED'in SSD1306 olduğu, N20 motor milinin 3 mm D mil olduğu (sürücü makara buna göre basılır).
 
-## Sepette (32 ürün, 4.438,50 TL, kargo ücretsiz)
+## Robolink siparişi (verildi 2026-12-08, teslim alındı 2026-12-10)
+
+Sipariş tutarı 4.887,28 TL (hizmet bedeli ve indirim dahil). Aşağıdaki sepet listesinden iki fark var:
+- ESP32: 582 TL'lik kart yerine 462 TL'lik ESP32-WROOM ESP32S 38 pin alındı (aynı WROOM-32 modülü; pin planı değişmez). Eldekiyle toplam 2 kart.
+- Pertinaks: 2 x 6x13 yerine 1 x 13x25 cm (6x13 tükendi); ikiye kesilerek kullanılır.
+
+Diğer 30 kalem sepetteki gibi, adetler tutuyor.
+
+### Sepet (sipariş öncesi hali)
+
 
 Revizyon 2026-12-08: sepet kullanıcının Robolink hesabında; sipariş verilmedi. Stokta olmayanlar: ESP32-WROOM-32D (yerine 38 pin ESP32, 582 TL), SG90, MG90S, MPU6050, 1000 µF kondansatör, 30 cm servo uzatma kablosu, 5 A cam sigorta, 20 AWG kablo, dijital kumpas. Yerlerine:
 - SG90 (tutucu) ve MG90S (itici) → 2 x SG92R (SG90 boyutunda, daha güçlü)
