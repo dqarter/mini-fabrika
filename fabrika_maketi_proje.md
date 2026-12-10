@@ -51,7 +51,7 @@ Zaman ve maliyet kısıtı nedeniyle fiziksel maket küçültüldü. Fiziksel ma
 | Görüntü izleme | M3 Akıllı denetim | USB webcam, YOLOv8, itici servo, panelde canlı görüntü | zorunlu |
 | Server ve kontrol odası | M4 Oda | Deprem (ADXL345), enerji (INA219), OLED, DHT22 + sıcaklıkla çalışan fan, kapı reed, buzzer, LED | zorunlu |
 | Yazılım | M5 Sunucu ve panel | Mevcut PC, Mosquitto, Flask, SQLite, girişli web paneli | zorunlu |
-| ~~Yazılım~~ | ~~M6 Dijital ikiz~~ | **Kapsamdan çıkarıldı (2026-12-08).** 3D simülasyon makete canlı bağlanmaz; yalnızca yerleşim ve ölçü doğrulama aracıdır, teslim ürünü değildir | - |
+| Yazılım | M6 Dijital ikiz | **Yeniden kapsamda (2026-12-10, hoca onayı; raporda yer alacak).** 3D sahne gerçek maketin MQTT konularını dinleyip durumunu canlı yansıtır; maket bağlı değilken kendi simülasyonunu çalıştırır (çevrimdışı mod). Yapay zekâ yardımıyla geliştirildiği raporda belirtilir | - |
 
 Zaman daralırsa sırayla düşenler: kapı reed, fan. Deprem, enerji paneli ve canlı görüntü kalır.
 

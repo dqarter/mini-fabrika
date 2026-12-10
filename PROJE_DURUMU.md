@@ -10,7 +10,7 @@ Ayrıntılar: kapsam `fabrika_maketi_proje.md` Bölüm 2A, alışveriş `parca_l
 
 | Konu | Durum |
 |---|---|
-| 3D simülasyon | **Teslim kapsamı dışında (8 Aralık kararı).** Yerleşim ve ölçü doğrulama aracı olarak kaldı; makete canlı bağlanmayacak, geliştirilmeyecek. Kompakt düzende, 34 test geçiyor |
+| 3D simülasyon (dijital ikiz) | **Yeniden kapsamda (10 Aralık, hoca onayı; raporda istendi).** Gerçek maketi MQTT ile canlı yansıtacak, bağlantı yokken çevrimdışı simülasyon. Kompakt düzende, 34 test geçiyor. Hocanın verdiği hazır kol (3 MG995 + 3 SG90) değerlendiriliyor |
 | Fiziksel maket kapsamı | Karar verildi: tek robot kol, tek itici, 3 bölge, **2 ESP32** |
 | Parça siparişi | Robolink sepeti (kullanıcı hesabında) **3.894,00 TL**. Sipariş hoca görüşmesinden sonra, en geç pazartesi |
 | 12 V adaptör | Bulunacak (fişli, 12 V 5 A) |
