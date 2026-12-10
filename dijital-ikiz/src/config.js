@@ -226,6 +226,9 @@ export const TIMING_CONFIG = Object.freeze({
   simSpeedMultipliers: Object.freeze([0.5, 1, 2, 4]),
   defaultSimSpeed: 1,
   maxFrameDeltaSec: 0.1,
+  batchScenarioCount: 4,
+  batchSpawnIntervalSec: 3.8,
+  maxSensorRecords: 80,
 });
 
 // Kontrol odası sensör ve eşik değerleri (ESP32 #2 modeli)

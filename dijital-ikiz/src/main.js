@@ -1,9 +1,11 @@
 import { TIMING_CONFIG } from './config.js';
 import { createArmLogic } from './core/armLogic.js';
+import { createDataStore } from './core/dataStore.js';
 import { createEventBus } from './core/eventBus.js';
 import { createLineLogic } from './core/lineLogic.js';
 import { createRoomLogic } from './core/roomLogic.js';
 import { createPcCoordinator } from './mock/index.js';
+import { createScenarioRunner } from './mock/scenarios.js';
 import { createMockYolo } from './mock/yolo.js';
 import { createWorld } from './scene/world.js';
 import { createBuzzerAudio } from './ui/buzzerAudio.js';
@@ -18,8 +20,15 @@ const armLogic = createArmLogic({
   takePocketProduct: () => lineLogic.takePocketProduct(),
 });
 const roomLogic = createRoomLogic({ eventBus });
+const dataStore = createDataStore({ eventBus });
 const pcCoordinator = createPcCoordinator({ eventBus });
 const mockYolo = createMockYolo({ eventBus });
+const scenarioRunner = createScenarioRunner({
+  eventBus,
+  mockYolo,
+  armLogic,
+  roomLogic,
+});
 const buzzerAudio = createBuzzerAudio();
 const world = createWorld(appContainer);
 
@@ -33,10 +42,8 @@ const panel = createPanel(appContainer, {
   eventBus,
   mockYolo,
   roomLogic,
+  scenarioRunner,
   buzzerAudio,
-  onInjectArmSlip: (count) => {
-    armLogic.injectGripFailures(count);
-  },
   onSimSpeedChange: (mult) => {
     simSpeedMultiplier = mult;
   },
@@ -55,6 +62,7 @@ function animate(nowMs) {
   lastTimeMs = nowMs;
 
   const scaledDt = rawDtSec * simSpeedMultiplier;
+  scenarioRunner.update(scaledDt);
   mockYolo.update(scaledDt);
   lineLogic.update(scaledDt);
   armLogic.update(scaledDt);
@@ -63,6 +71,7 @@ function animate(nowMs) {
   const lineState = lineLogic.getState();
   const armState = armLogic.getState();
   const roomState = roomLogic.getState();
+  const storeState = dataStore.getState();
 
   parts.setBeltDistance(lineState.beltDistanceCm);
   parts.setStationIrActive(lineState.stationIrActive);
@@ -73,7 +82,7 @@ function animate(nowMs) {
   parts.syncProducts([...lineState.products, ...armState.products]);
 
   buzzerAudio.setBeeping(roomState.alarmActive && roomState.alarmBlinkOn);
-  panel.updateIndicators(lineState, armState, roomState);
+  panel.updateIndicators(lineState, armState, roomState, storeState);
 
   world.render();
 }
@@ -88,6 +97,8 @@ window.__DIJITAL_IKIZ__ = {
   lineLogic,
   armLogic,
   roomLogic,
+  dataStore,
+  scenarioRunner,
   pcCoordinator,
   mockYolo,
   world,
