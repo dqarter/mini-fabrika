@@ -8,9 +8,10 @@ import { MQTT_TOPICS } from '../config.js';
 export function createPcCoordinator({ eventBus }) {
   let pocketFull = false;
   let armAvailable = true;
+  let alarmActive = false;
 
   function tryDispatchArm() {
-    if (pocketFull && armAvailable) {
+    if (!alarmActive && pocketFull && armAvailable) {
       armAvailable = false;
       eventBus.publish(MQTT_TOPICS.STORAGE_CMD, {
         kol: 'A',
@@ -33,9 +34,17 @@ export function createPcCoordinator({ eventBus }) {
     }
   });
 
+  const unsubAlarm = eventBus.subscribe(MQTT_TOPICS.FIRE_ALARM, (payload = {}) => {
+    alarmActive = payload.durum === 'aktif';
+    if (!alarmActive) {
+      tryDispatchArm();
+    }
+  });
+
   function dispose() {
     unsubBuffer();
     unsubStorage();
+    unsubAlarm();
   }
 
   return {

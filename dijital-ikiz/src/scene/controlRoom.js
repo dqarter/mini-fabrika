@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { LAYOUT_2A4, MAKET_STYLE } from '../config.js';
+import { LAYOUT_2A4, MAKET_STYLE, ROOM_CONFIG } from '../config.js';
 import { createBoxFromBounds } from './materials.js';
 
 /**
@@ -189,10 +189,26 @@ export function createControlRoom(materials) {
   alarmLedMesh.name = 'roomAlarmLed';
   group.add(alarmLedMesh);
 
+  function updateRoomVisuals(roomState, dtSec) {
+    if (roomState.fanActive) {
+      fanRotor.rotation.y += ROOM_CONFIG.fanSpinRadPerSec * dtSec;
+    }
+
+    // Kapı batı duvarından dışarı (-X yönüne) doğru açılır
+    doorPivot.rotation.y = roomState.doorOpen ? ROOM_CONFIG.doorOpenAngleRad : 0;
+
+    const c = MAKET_STYLE.colors;
+    const ledOn = roomState.alarmActive && roomState.alarmBlinkOn;
+    materials.alarmLed.color.setHex(ledOn ? c.ledAlarmOn : c.ledOff);
+    materials.alarmLed.emissive.setHex(ledOn ? c.ledAlarmOn : 0x000000);
+    materials.alarmLed.emissiveIntensity = ledOn ? 1.1 : 0;
+  }
+
   return {
     group,
     doorPivot,
     fanRotor,
     alarmLedMesh,
+    updateRoomVisuals,
   };
 }

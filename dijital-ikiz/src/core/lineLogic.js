@@ -37,6 +37,7 @@ export function createLineLogic({ eventBus }) {
   let rejectSlotIndex = 0;
   let stationIrActive = false;
   let pocketIrActive = false;
+  let alarmHalted = false;
 
   // İtici durumu: 'IDLE' | 'PUSHING' | 'RETRACTING'
   let pusherPhase = 'IDLE';
@@ -105,6 +106,7 @@ export function createLineLogic({ eventBus }) {
   }
 
   function maybeResumeBelt() {
+    if (alarmHalted) return;
     if (!beltRunning && !hasStationBlocker() && hasBeltCandidates()) {
       beltRunning = true;
       publishStatus('calisiyor');
@@ -138,7 +140,7 @@ export function createLineLogic({ eventBus }) {
     };
     products.push(product);
 
-    if (!beltRunning && !hasStationBlocker()) {
+    if (!beltRunning && !hasStationBlocker() && !alarmHalted) {
       beltRunning = true;
     }
 
@@ -166,6 +168,7 @@ export function createLineLogic({ eventBus }) {
   }
 
   function handleDecision(payload = {}) {
+    if (alarmHalted) return;
     const stationProduct = products.find(
       (p) =>
         p.state === 'AT_STATION' &&
@@ -214,7 +217,7 @@ export function createLineLogic({ eventBus }) {
   }
 
   function startBelt() {
-    if (pusherPhase !== 'IDLE') return;
+    if (alarmHalted || pusherPhase !== 'IDLE') return;
     for (const p of products) {
       if (p.state === 'AT_STATION') {
         p.state = 'PAST_STATION';
@@ -364,7 +367,7 @@ export function createLineLogic({ eventBus }) {
   }
 
   function update(dtSec) {
-    if (dtSec <= 0) {
+    if (dtSec <= 0 || alarmHalted) {
       stationIrActive = computeStationIr();
       pocketIrActive = computePocketIr();
       return;
@@ -385,6 +388,7 @@ export function createLineLogic({ eventBus }) {
     rejectSlotIndex = 0;
     stationIrActive = false;
     pocketIrActive = false;
+    alarmHalted = false;
     pusherPhase = 'IDLE';
     pusherProgress = 0;
     pushingProduct = null;
@@ -413,10 +417,22 @@ export function createLineLogic({ eventBus }) {
     handleDecision(payload);
   });
 
+  const unsubAlarm = eventBus.subscribe(MQTT_TOPICS.FIRE_ALARM, (payload = {}) => {
+    if (payload.durum === 'aktif') {
+      alarmHalted = true;
+      beltRunning = false;
+      publishStatus('alarm_durdu');
+    } else if (payload.durum === 'normal') {
+      alarmHalted = false;
+      maybeResumeBelt();
+    }
+  });
+
   function dispose() {
     unsubFeed();
     unsubCmd();
     unsubDecision();
+    unsubAlarm();
   }
 
   function getState() {
@@ -426,6 +442,7 @@ export function createLineLogic({ eventBus }) {
       beltDistanceCm,
       stationIrActive,
       pocketIrActive,
+      alarmHalted,
       pusherPhase,
       pusherProgress,
       products: products.map((p) => ({ ...p })),

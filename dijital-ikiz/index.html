@@ -111,8 +111,106 @@
       #control-panel .btn-primary:hover {
         background: #f97316;
       }
+      #control-panel .btn-danger {
+        background: rgba(220, 38, 38, 0.25);
+        border-color: #ef4444;
+        color: #fca5a5;
+      }
+      #control-panel .btn-danger:hover {
+        background: #dc2626;
+        color: #ffffff;
+      }
+      #control-panel .btn-warn {
+        background: rgba(217, 119, 6, 0.22);
+        border-color: #f59e0b;
+        color: #fcd34d;
+      }
+      #control-panel .btn-warn:hover {
+        background: #d97706;
+        color: #ffffff;
+      }
       #control-panel .btn-subtle {
         color: #9ca3af;
+      }
+      .alarm-banner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        background: rgba(185, 28, 28, 0.92);
+        border: 1px solid #f87171;
+        border-radius: 7px;
+        padding: 6px 10px;
+        font-size: 12px;
+        color: #ffffff;
+      }
+      .alarm-banner.hidden {
+        display: none;
+      }
+      #control-panel .btn-clear-alarm {
+        background: #ffffff;
+        color: #991b1b;
+        border: none;
+        font-weight: 700;
+        padding: 4px 9px;
+      }
+      .text-warn {
+        color: #fbbf24;
+      }
+      #event-log-panel {
+        position: absolute;
+        bottom: 14px;
+        right: 14px;
+        width: 340px;
+        max-height: 220px;
+        display: flex;
+        flex-direction: column;
+        background: rgba(20, 24, 32, 0.92);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 10px;
+        padding: 8px 10px;
+        font-size: 11px;
+      }
+      .log-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 6px;
+        font-size: 12px;
+      }
+      #event-log-list {
+        list-style: none;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .log-item {
+        display: flex;
+        align-items: baseline;
+        gap: 5px;
+        line-height: 1.35;
+        color: #d1d5db;
+      }
+      .log-time {
+        color: #6b7280;
+        font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      }
+      .log-badge {
+        font-size: 9px;
+        font-weight: 700;
+        padding: 1px 4px;
+        border-radius: 3px;
+        background: rgba(59, 130, 246, 0.25);
+        color: #93c5fd;
+      }
+      .log-uyari .log-badge {
+        background: rgba(245, 158, 11, 0.25);
+        color: #fcd34d;
+      }
+      .log-alarm .log-badge {
+        background: rgba(239, 68, 68, 0.35);
+        color: #fca5a5;
       }
       .status-pill {
         display: inline-flex;
@@ -195,7 +293,7 @@
     <div id="app">
       <div id="hud-header">
         <h1>Fabrika Maketi — Dijital İkiz (70 × 40 cm)</h1>
-        <p id="stage-label">Aşama 4: EEZYbotARM MK2 Ters Kinematik ve 4 Noktalı Depolama</p>
+        <p id="stage-label">Aşama 5: Kontrol Odası Sensörleri, Deprem/Yangın Alarmları ve Olay Günlüğü</p>
       </div>
     </div>
     <script type="module" src="/src/main.js"></script>

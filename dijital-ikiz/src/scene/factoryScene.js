@@ -75,6 +75,7 @@ export function buildFactoryScene() {
       roomDoorPivot: controlRoom.doorPivot,
       roomFanRotor: controlRoom.fanRotor,
       roomAlarmLed: controlRoom.alarmLedMesh,
+      updateRoomVisuals: controlRoom.updateRoomVisuals,
       productsGroup: productsLayer.group,
       syncProducts: productsLayer.syncProducts,
     },

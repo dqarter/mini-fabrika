@@ -27,6 +27,7 @@ export function createArmLogic({ eventBus, takePocketProduct }) {
 
   let currentAngles = { ...ARM_CONFIG.homeAnglesDeg };
   let state = 'IDLE'; // 'IDLE' | 'BUSY' | 'FAULT'
+  let alarmHalted = false;
   let faultReason = null;
   let nextSlotIndex = 0;
   let activeSlotIndex = 0;
@@ -136,7 +137,7 @@ export function createArmLogic({ eventBus, takePocketProduct }) {
   }
 
   function startPickAndPlace(payload = {}) {
-    if (state === 'BUSY' || state === 'FAULT') return false;
+    if (alarmHalted || state === 'BUSY' || state === 'FAULT') return false;
 
     // Özel koordinat verilmişse önce erişilebilirliğini kontrol et
     let dropTarget = null;
@@ -260,7 +261,7 @@ export function createArmLogic({ eventBus, takePocketProduct }) {
   }
 
   function update(dtSec) {
-    if (dtSec <= 0 || state !== 'BUSY' || !currentStep) return;
+    if (dtSec <= 0 || alarmHalted || state !== 'BUSY' || !currentStep) return;
 
     const { angles, reached } = stepArmAngles(currentAngles, currentStep.targetAngles, dtSec);
     currentAngles = angles;
@@ -298,6 +299,7 @@ export function createArmLogic({ eventBus, takePocketProduct }) {
   function reset() {
     currentAngles = { ...ARM_CONFIG.homeAnglesDeg };
     state = 'IDLE';
+    alarmHalted = false;
     faultReason = null;
     nextSlotIndex = 0;
     activeSlotIndex = 0;
@@ -326,9 +328,24 @@ export function createArmLogic({ eventBus, takePocketProduct }) {
     }
   });
 
+  const unsubAlarm = eventBus.subscribe(MQTT_TOPICS.FIRE_ALARM, (payload = {}) => {
+    if (payload.durum === 'aktif') {
+      alarmHalted = true;
+      publishArmStatus('alarm_durdu');
+    } else if (payload.durum === 'normal') {
+      alarmHalted = false;
+      if (state === 'BUSY') {
+        publishArmStatus('mesgul', { hedefSlot: activeSlotIndex + 1 });
+      } else if (state === 'IDLE') {
+        publishArmStatus('hazir');
+      }
+    }
+  });
+
   function dispose() {
     unsubStorageCmd();
     unsubConveyorCmd();
+    unsubAlarm();
   }
 
   function getState() {
@@ -339,6 +356,7 @@ export function createArmLogic({ eventBus, takePocketProduct }) {
 
     return {
       state,
+      alarmHalted,
       faultReason,
       retriesUsed,
       nextSlotIndex,
