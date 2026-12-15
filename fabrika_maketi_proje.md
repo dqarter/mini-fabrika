@@ -105,15 +105,17 @@ Koordinat sistemi Bölüm 6 ile aynıdır (cm, merkez 0, üst kenar z eksi). De�
 | Konveyör (raylar dahil) | -25, 15 | -17, -11 | 0, 3 | bant z[-16, -12], ürün çizgisi z = -14, bant üstü y = 3, hız 6 cm/s |
 | Bant motoru (redüktörlü) | 12.6, 15 | -11, -4.6 | 0.5, 3 | makara ekseni x = 13.8, bandın +z yanında |
 | İstasyon (kamera + IR + itici) | -5 | -14 | | ürün burada durur |
-| IR20 (yansımalı, aşağı bakar) | -5 | -14 | 9 | konsol direği x[-1.6, -0.8], z[-19.4, -18.6], y 0-10 |
-| İtici (SG90 + krank-kayar) | -6, -4 | -19.6, -16.2 | 0, 8.5 | mil z = -17.3; krank 2.8, biyel 3.5; kürek 2.6 x 0.8 x 2, ön yüz z -16.2 → -10.6 |
-| Alma cebi | -7.2, -2.8 | -12, -6.7 | 2, 3.5 | platform bant hizasında (y 3); huni z[-11.7, -10.6]; alçak dayama z[-7, -6.7]; ürün merkezi (-5, -8.8) |
-| Cep IR20 | -2.2 | -8.8 | 3 | cebin +x yanında, yana bakar |
-| Webcam | -11, -9 | -19, -18 | 0, 17.5 | kafa (-10, 16.5, -18.8), istasyona bakar |
-| Bozuk kutusu | 15.3, 21.3 | -17.5, -10.5 | 0, 3.5 | bant sonunda; -x duvarı alçak (1.5) |
+| IR20 (yansımalı, yatay bakar) | -7.5 | -20, -17 | 4.5 | 2026-12-15: bandın kuzeyinde ayakta, güneye bakar (ışın bandın üstünden geçer); ayak x[-8.5, -6.5]. Tepeden bakan eski konum kameranın küpü görmesini kesiyordu |
+| İtici (SG92R sarkaç) | -6.3, 0.2 | -19.9, -10.6 | 0, 19.2 | 2026-12-15: krank-kayar kuzeydeki 4 cm'ye sığmadığı için sarkaç. Direk x[-1.6, 0.2], z[-19.9, -18.7]; servo mili x ekseninde, pivot (y 18.2, z -13.85); kol 15 cm, ±11.3 derece (servo ~23 derece döner); kürek x[-6.3, -3.5], 0.6 kalın, 2 yüksek, ön yüz z -16.5 → -10.6, alt kenar y 3.5 |
+| Alma cebi | -8, -2 | -11.25, -6.4 | 0, 3.6 | platform y 2.88 (MDF'in 0,2 mm altı, MDF kenarına dayanır); V ağzı z[-11.25, -10] (56 → 34 mm); kenarlar ve dayanak alçak (y 3.6: tutucu parmakları üstten iner); dayanak iç yüzü z -7.3; ürün merkezi (-5, -8.8) |
+| Cep IR20 | -2.5, 0.7 | -8.8 | 3.3 | cebin +x yanında, platforma gömülü yatar, -x'e bakar; LED ucu x -2.5 (küpten 1 cm), ışın platformun 4 mm üstünde; iki kenarda ışın penceresi |
+| Webcam | -12.5, -9.5 | -20, -17.3 | 0, 17.5 | kafa (-10, 16.5, -18.8), istasyona bakar; direğin tepesi y 15-15.5, z -18.6'ya kadar (daha ileri uzarsa görüşü keser) |
+| Bozuk kutusu | 15.5, 21.3 | -17.5, -10.5 | 0, 3.5 | bant sonunda; -x tarafı rampa (y 2.7'den 3 cm boyunca iner, 2026-12-15) |
 | Robot kol tabanı (EEZYbotARM MK2) | -5 | 15 | 0 | taban r 4.5; omuz y = 10; cebe 23.8 cm, hazneye ~23 cm |
 | Sağlam haznesi | -26.5, -15.5 | -6.5, 3 | 0, 5 | kol 4 noktaya sırayla bırakır (orta ± 2.2, ± 2) |
 | Kontrol odası | 23, 34.5 | -19, 19 | 0, 6.4 | iki ESP32, L298N, INA219, ADXL345, DHT22; kapakta fan, OLED, buzzer, LED; batı duvarında kapı z[8, 12] |
+
+Fiziksel istasyon parçaları `cad/station.py` içinde çizilir; çakışmalar `cad/station_check.py` ile denetlenir. İtici, istasyon IR ve cep satırları 2026-12-15'te fiziksel tasarıma göre değişti. Dijital ikizin `config.js` dosyası henüz eski değerleri (krank-kayar, tepeden bakan IR) taşır, güncellenecek.
 
 Bölge zeminleri: üretim hattı x[-30, 22] z[-20, -6.5] (görüntü izleme bölümü x[-9, 1]), robot kol x[-30, 8] z[-6.5, 19], kontrol odası x[22.5, 35].
 

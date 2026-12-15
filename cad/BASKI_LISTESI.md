@@ -1,14 +1,16 @@
 # Baskı listesi (arkadaşa gönderilecek)
 
-Yazıcı: Ender 3 V3 serisi, tabla 22 x 22 cm. Malzeme PLA, 0,4 mm meme. Süreler **tahmin**dir; kesin süre dilimleyicide (Creality Print, Cura, Orca) görünür.
+Yazıcılar: kol ve bant arkadaşın yazıcısında basıldı (ABS); kalanlar kullanıcının Ender 3 V4 Combo yazıcısında, Hyper PLA (tabla 22 x 22 cm, 0,4 mm meme). Süreler **tahmin**dir; kesin süre dilimleyicide (Creality Print, Cura, Orca) görünür.
+
+Doluluk: 15 Aralık’ta %40’tan %25’e indirildi. Mukavemeti dolgudan çok duvar sayısı verir; tasarımcı da %30 kullanmış. Vida deliği çevresi duvarlardan dolu çıkar.
 
 ## Ayarlar
 
 | Parça grubu | Katman | Duvar | Doluluk | Destek |
 |---|---|---|---|---|
-| Kol gövdesi ve kolları | 0,2 mm | 3 | %40 | yalnızca 006 horarm (dilimleyici başka yerde isterse orada da) |
-| Dişliler (010, 011) | 0,2 mm | 4 | %60 | yok |
-| Tutucu (014-019) | 0,2 mm | 3 | %40 | yok |
+| Kol gövdesi ve kolları | 0,2 mm | 3 | %25 | yalnızca 006 horarm (dilimleyici başka yerde isterse orada da) |
+| Dişliler (010, 011) | 0,2 mm | 4 | %30 | yok |
+| Tutucu (014-019) | 0,2 mm | 3 | %25 | yok |
 | Bant ve istasyon parçaları | 0,2 mm | 2-3 | %20 | parçaya göre |
 
 Büyük parçalarda (001, 012) kenar (brim) önerilir: köşeler kalkmasın. Delikler bilerek dar çizilmiş; montajda 4 mm matkapla açılır.
@@ -45,13 +47,27 @@ Plaka 0 basılınca dur: deneme parçası MG996R'a ve tutucu 3 cm küpe uyuyor m
 | yatak_surucu.stl | 1 | taban plakası tablada; motor beşiği bunun üstünde |
 | yatak_destegi.stl | **6** | taban plakası tablada |
 
-Ayar: makaralar %40 doluluk, 3 duvar; diğerleri %25, 3 duvar. Destek gerekmez. Toplam yaklaşık 60-70 g, **3,5-5 saat** (V3 SE). `montaj_onizleme.stl` basılmaz, yalnızca nasıl birleştiğini gösterir.
+Ayar: hepsi %25 doluluk, 3 duvar. Destek gerekmez. Toplam yaklaşık 60-70 g, **3,5-5 saat** (V3 SE). `montaj_onizleme.stl` basılmaz, yalnızca nasıl birleştiğini gösterir.
 
 Kolun plaka 0'ı ile aynı gün basılabilir: makara rulmana ve N20 miline oturuyor mu, aynı anda denenir.
 
-## İstasyon ve depolama (sonraki hafta)
+## İstasyon ve depolama: `cad/stl/istasyon/`
 
-İtici (MG90S yuvası, krank, kürek), alma cebi, sağlam haznesi, bozuk kutusu, IR tutucuları, kamera direği. Kol ve bant bitince çizilecek; yaklaşık 150 g, 10-14 saat.
+Klasör yoksa: `py cad/station.py`. Hepsi desteksiz; çizim kuralları `cad/README.md`. Ayar: 2 duvar, %15 doluluk, 0,2 mm katman. Yalnızca itici kolu 3 duvar, %25.
+
+| Dosya | Adet | Ölçü (mm) | Yön | Not |
+|---|---|---|---|---|
+| itici_kol.stl | 1 | 160 x 20 x 33 | dosyadaki gibi | **önce bu**: korna cebi tablada, kürek yukarı. Korna cebe oturuyor mu bak |
+| itici_direk.stl | 1 | 192 x 74 x 42 | dosyadaki gibi | yan yatık; servo yuvası yukarı bakar |
+| ir_ayak.stl | 1 | 32 x 30 x 42 | dosyadaki gibi | |
+| alma_cebi.stl | 1 | 114 x 61 x 36 | dosyadaki gibi | IR kartı doğudaki yatağa kablo bağıyla bağlanır |
+| saglam_haznesi.stl | 1 | 134 x 95 x 50 | dosyadaki gibi | |
+| bozuk_kutusu.stl | 1 | 70 x 94 x 35 | dosyadaki gibi | rampa bandın ucuna bakar |
+| kamera_direk.stl | 1 | 155 x 27 x 30 | dosyadaki gibi | webcam klipsiyle tepeye takılır |
+
+Toplam yaklaşık 200 g (tahmin; dilimleyicide bakılır). `montaj_onizleme.stl` basılmaz, yalnızca yerleşimi gösterir.
+
+Montaj donanımı: 3 x 12 sunta vidası 15 adet, 4 kablo bağı (IR kartları). İtici kol servonun kendi mil vidasıyla kornaya bağlanır. Servo yuvaya kendi iki küçük vidasıyla takılır. Başka vida yok.
 
 ## Toplam
 
@@ -59,6 +75,6 @@ Kolun plaka 0'ı ile aynı gün basılabilir: makara rulmana ve N20 miline oturu
 |---|---|---|
 | Kol | 370 g | 20-28 saat |
 | Bant | 65 g | 3,5-5 saat |
-| İstasyon ve depolama | 150 g | 10-14 saat |
+| İstasyon ve depolama | 200 g | 8-12 saat (V4, hızlı profil) |
 | Yeniden baskı payı (%25) | | 9-12 saat |
 | **Toplam** | **yaklaşık 600 g (1 kg makara yeter)** | **yaklaşık 45-60 saat** |

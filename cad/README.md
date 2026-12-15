@@ -7,6 +7,16 @@ py -m pip install --user -r cad/requirements.txt
 py cad/servo_test.py
 ```
 
+## Çizim kuralları (15 Aralık, bundan sonraki parçalar)
+
+Bu kurallar istasyon parçaları (itici, alma cebi, hazneler, IR tutucuları, kamera direği) ve yeniden çizilecek her parça için geçerlidir:
+
+1. **Destek yok.** Parça tablaya düz bir yüzle yatar, çıkıntılar 45 dereceyi geçmez, köprüler kısa tutulur.
+2. **Az malzeme.** Varsayılan ayar 2 duvar ve %15 doluluktur. Yük taşıyan parçalar 3 duvar ve %25 ile basılır; daha fazlasına gerek yoktur. Kalınlık ihtiyaca göre verilir: duvar 1,6-2,4 mm, taban 2 mm. İçi boş kutu, kaburgalı plaka.
+3. **Az donanım.** Yalnızca iki çeşit bağlantı elemanı kullanılır: 3 x 12 sunta vidası (zemine) ve M3 vida ile somun (parçalar arası). Mümkünse geçme veya klips kullanılır; rulman, saplama ve özel vida yoktur.
+4. **Tek plaka.** Bir grubun parçaları tek tablaya (22 x 22) sığar, tek seferde basılır.
+5. **Toleranslar `params.py` FIT değerlerinden alınır.** Yeni yazıcıda önce `servo_test` basılıp ölçülür, gerekirse FIT güncellenir.
+
 Çıktı `cad/stl/` klasörüne yazılır. Görüntülemek için `npm run dev`, sonra `http://localhost:5173/cad/viewer.html?f=servo_test`.
 
 ## 1. Deneme parçası: `stl/servo_test.stl`
@@ -62,3 +72,20 @@ Doğrulanmamış varsayımlar (parçalar gelince ölçülecek): N20 redüktör k
 ## Deneme parçası sonucu (2026-12-09)
 
 Düz kenarlı yuvalar (servo, somun) ölçüye tam çıktı; yuvarlak delikler 0,2-0,3 mm dar çıktı. `params.py` içindeki yuvarlak delik değerleri buna göre büyütüldü, bant parçaları yeniden üretildi. Servo yuvası boşluğu servolar gelince gerçek servoyla denenecek. EEZYbotARM parçalarının delikleri de aynı şekilde dar çıkar: M4 delikler 4 mm matkapla, 606zz yatağı hafif zımparayla açılır.
+
+## 4. İstasyon ve depolama: `py cad/station.py` → `stl/istasyon/`
+
+Ölçüler `params.py` içindeki `PUSHER`, `POCKET`, `STATION_IR`, `GOOD_BIN`, `REJECT_BOX`, `CAMERA_MAST` bölümlerinde. Parçalar maket çerçevesinde (`STATION` notu) yerlerinde çizilir, STL baskı yönünde yazılır.
+
+Denetim: `py cad/station_check.py`. Bu komut parçaları bant, MDF ve bant destekleriyle birlikte yerlerine koyar ve şunları hacim olarak ölçer: çakışmalar, itici kolun tüm salınımı, banttan geçen ve cebe itilen küp, cepteki tutucu parmakları (tahmini hacim), IR ışınlarının boşken neye çarptığı, kameradan küpün üstünün görünüp görünmediği, parçaların tablaya sığması. Önizleme: `?f=istasyon/montaj_onizleme`.
+
+**Sarkaç itici:** SG92R yatay milli olarak direğin tepesinde durur, 150 mm'lik kol kornasına takılır. Servo yaklaşık 23 derece döner (geri ve ileri açılar `py cad/station.py` çıktısında), kürek bant üstünde 59 mm gider. Montaj:
+1. Kornayı kolun cebine yerleştir.
+2. Servoyu 90 dereceye getir. Kol dik dururken kornayı mile tak.
+3. Servonun mil vidasını kolun batı yüzündeki havşadan geçirip sık.
+
+**Ölçülecekler (tahmin, yanlışsa `params.py` düzeltilip yeniden basılır):**
+- IR20 kartı: boy, en, LED ekseninin kart üstünden yüksekliği (`IR_MODULE`)
+- SG92R: gövde tabanından takılı kornanın üst yüzüne yükseklik, kulakların tabandan yüksekliği (`MICRO_SERVO`)
+- Tek kollu kornanın göbek çapı ve kol boyu (`HORN`)
+- Tutucu parmaklarının basılmış koldaki gerçek yüksekliği (`station_check.py` içindeki parmak hacmi)

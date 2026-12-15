@@ -177,7 +177,7 @@ Süre ve gramlar **tahmin**dir; kol seçilmeden ve parçalar çizilmeden kesinle
 3. **13-16 Aralık:** hazne, kutu, tutucular, kamera direği.
 4. **Kalan zaman:** isteğe bağlılar ve yeniden baskılar.
 
-Önerilen ayarlar: kol parçaları %40 doluluk ve 3 duvar; diğerleri %20 doluluk.
+Önerilen ayarlar: kol parçaları %25 doluluk ve 3 duvar; diğerleri %15-20 doluluk, 2 duvar (15 Aralık güncellemesi).
 
 ---
 

@@ -1,6 +1,98 @@
 # Parça listesi (teslim kapsamı, spesifikasyon Bölüm 2A)
 
-Güncelleme: 2026-12-08 (Robolink sepeti güncellendi; yerleşim: ZEMIN_VE_ELEKTRONIK.md). Fiyatlar robolinkmarket.com sepetinden (TL). Sipariş durumu bilinmiyor; fiyat ve stok değişebilir.
+Güncelleme: 2026-12-15. **Güncel alışveriş listesi aşağıdaki "Kalan alışveriş" bölümüdür.** Alttaki 7-8 Aralık tabloları geçmiş kayıttır; çelişirse bu bölüm geçerlidir.
+
+## Kalan alışveriş (15 Aralık)
+
+Durum: Robolink siparişi eksiksiz geldi (10 Aralık). Kol ve bant basıldı (arkadaş). Kalan baskılar kullanıcının kendi yazıcısında (PLA): kol dişlileri (010, 011) ve istasyon parçaları. Aşağıdakiler henüz alınmadı; evde olan satır atlanır. Fiyatlar tahmindir.
+
+Alınmayacaklar: yedek MG996R (hazır kolun MG995'leri yedek), naylon ara parça (Robolink'ten metal aralayıcı geldi), servo uzatma kablosu (30 cm jumper geldi), 1000 µF (680 µF geldi), pertinaks ve header (geldi).
+
+### Rulmancı veya bisikletçi
+
+| Parça | Adet | TL | Nerede | |
+|---|---|---|---|---|
+| 624ZZ rulman (4 x 13 x 5) | 4 | 40-80 | bant makaraları (3 + 1 yedek) | zorunlu |
+| 606ZZ rulman (6 x 17 x 6) | 1 (+1 yedek) | 30-60 | kol, dönen tabla | zorunlu |
+| 6 mm çelik bilye | 40 | 30-80 | kol, tabla bilye kanalı (25 yetmiyor) | zorunlu |
+
+### Nalbur / hırdavat (vida)
+
+| Parça | Adet | TL | Nerede | |
+|---|---|---|---|---|
+| M4 saplama (dişli çubuk) 1 m | 1 | 30-60 | kol 60 + 33 mm, bant 70 mm | zorunlu |
+| M4 x 20 vida | 10 | | kol 5, bant 1, yedek | zorunlu |
+| M4 x 30 ve M4 x 40 vida | 2 + 2 | | kol | zorunlu |
+| M4 fiberli (naylon) somun | 15 | | kol 9, bant 2, yedek | zorunlu |
+| M4 pul | 20 | | kol, bant | zorunlu |
+| M6 x 25 vida + M6 fiberli somun | 1 + 1 | | kol dikey ekseni | zorunlu |
+| M3 x 10 imbus, M3 x 20, M3 x 25 vida + M3 fiberli somun | 2 + 3 + 3 + 10 | | tutucu, taban dişlisi (20 mm kısa gelebilir) | zorunlu |
+| 3 x 12 sunta vidası | 40 | | bant yatakları ve destekler (20), istasyon parçaları (15), yedek | zorunlu |
+| 3,5 x 25 sunta vidası | 15 | | çerçeve | zorunlu |
+| 4 x 25 sunta vidası + pul | 3 + 3 | | kol tabanı kontrplağa (ø6,5 delik) | zorunlu |
+| Kablo bağı (100'lü) + yapışkanlı taban | 1 + 20 | 50-100 | N20 beşiği, kablo toplama | zorunlu |
+| Vida grubu toplam | | 150-250 | | |
+
+### Elektrik / elektronik
+
+| Parça | Adet | TL | | |
+|---|---|---|---|---|
+| 12 V 5 A fişli adaptör, 5,5 x 2,1 jak | 1 | 250-400 | tüm sistem | **zorunlu, en kritik** |
+| 18-20 AWG çok damarlı kablo, kırmızı + siyah | 2 + 2 m | 50-100 | XL4016'dan kola servo beslemesi | zorunlu |
+| Lehim teli 0,8 mm | 1 | 50-100 | | zorunlu |
+| 5 A cam sigorta + yuvası | 2 + 1 | 30-60 | 12 V hattı | önerilen |
+| İzole bant | 1 | 15-30 | | önerilen |
+
+### Kereste / hırdavat (kesim orada yaptırılır)
+
+| Parça | Adet | TL | | |
+|---|---|---|---|---|
+| Kontrplak 70 x 40 cm, 6-9 mm | 1 | 100-250 | taban | zorunlu |
+| 3 mm MDF, kesim listesine göre (aşağıda "8 Aralık" bölümü) | 1 levha | 80-150 | bant yatağı 348 x 54 zorunlu; oda duvarları, kenar | zorunlu |
+| 2 x 2 cm çıta: 700 (2), 360 (3) | 3 m | 50-100 | çerçeve | zorunlu |
+| Ahşap tutkalı | 1 | 40-80 | | zorunlu |
+| Şeffaf pleksi 2-3 mm, 12 x 38 cm | 1 | 50-100 | oda kapağı | önerilen |
+| Kauçuk ayak | 4 | 20-40 | | önerilen |
+
+### Kırtasiye / hobi / bisikletçi
+
+| Parça | Adet | TL | | |
+|---|---|---|---|---|
+| Bant: 4 cm eninde kauçuk şerit veya bisiklet iç lastiği, en az 90 cm | 1 | 0-150 | konveyör | zorunlu |
+| Kontak yapıştırıcı veya iç lastik yama seti | 1 | 40-100 | bandı halka yapmak için | zorunlu |
+| İki renk 3 cm ahşap küp | 10-20 | 30-100 | ürün, YOLOv8 | zorunlu |
+| İnce sünger bant veya kauçuk ped | 1 | 20-50 | tutucu parmakları | zorunlu |
+| PLA filament | 1 makara | 0-600 | dişliler + istasyon parçaları (yaklaşık 200 g) | yazıcıyla geldiyse alma |
+| Açık gri boya, sarı-siyah ikaz bandı | 1 + 1 | 120-300 | zemin görünüşü | isteğe bağlı |
+
+### Alet (evde yoksa ödünç)
+
+Multimetre (**zorunlu**: regülatörler servo bağlanmadan 5,0 V'a ayarlanır), havya, dijital kumpas (150 mm; dişli eksen mesafesi, N20 mili, bant ölçüsü), matkap ve 3, 4, 10 mm uç (kol delikleri 4 mm ile açılır), tornavida, yan keski, maket bıçağı, sıcak silikon, webcam veya telefon tutucusu, masa lambası.
+
+### Bulunamazsa ne yapılır
+
+Şehirde gezmeden önce: vida, somun ve rulmanların çoğu direnc.net'te var (ESP32 siparişi gibi tek kargoyla gelir). Stokları sipariş öncesi kontrol edilmeli: 624ZZ 15 Aralık'ta "stokta yok" görünüyordu.
+
+| Bulunamayan | Yerine |
+|---|---|
+| M4 saplama | Aynı boy M4 cıvata ve somun: kol için M4 x 60 ve M4 x 35, bant için M4 x 70. Bir ucu başlı olur, iş görür |
+| Fiberli somun | Normal somunun üstüne ikinci bir somun (kontra) veya bir damla oje ya da Japon yapıştırıcısı. Mafsallar sıkılmaz, döner kalır |
+| 624ZZ | Rulmancıda ne bulunursa (625ZZ, 608ZZ gibi). Makaralar parametrik, yeni ölçüye göre yeniden çizilip kendi yazıcımızda basılır (bant tarafında yalnızca 3 küçük parça) |
+| 606ZZ | Rulmancıda standart ölçüdür. Yoksa 608ZZ (kaykay rulmanı) ve tabandaki yatağın yeniden çizimi |
+| 6 mm çelik bilye | Bisikletçi veya rulmancı. Yoksa 6 mm airsoft BB (plastik). Kol tablası hafif yük taşır, ama aşınma daha fazla olur; bu kolda denenmiş olduğu doğrulanmadı |
+| M3 vida çeşitleri | M3 x 10/16/20/25 karışık kutulu set, veya direnc.net'ten boy boy 10'lu paket |
+
+### Toplam (tahmin)
+
+Zorunlular yaklaşık 1.000-1.900 TL (adaptör ve filament en büyük kalemler), önerilenlerle 1.200-2.200 TL.
+
+### Alışveriş dışında kalan iş
+
+İstasyon parçaları (itici mekanizması, alma cebi, sağlam haznesi, bozuk kutusu, IR tutucuları, kamera direği, yaklaşık 150 g) henüz çizilmedi; bunlarsız hat çalışmaz.
+
+Taban dişlisi (010): taban basıldığı için önce eksen mesafesi kumpasla ölçülür, 25 dişli mi 22 dişli mi basılacağı ona göre seçilir. Yeni yazıcının toleransı bilinmediği için önce `servo_test` deneme parçası basılır.
+
+Fiyatlar robolinkmarket.com sepetinden (TL); fiyat ve stok değişebilir.
 
 ## 7 Aralık kontrolü: siparişten önce eklenecekler
 

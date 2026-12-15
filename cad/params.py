@@ -73,3 +73,82 @@ FIT.update({
     "m4_tap": 3.6,                 # basılınca ~3.35: M4 vida plastiğe diş açar
     "wood_screw": 3.7,             # basılınca ~3.45: 3 mm sunta vidası geçer
 })
+
+# ---------------------------------------------------------------------------
+# İstasyon parçaları (cad/station.py). 2026-12-15.
+# Koordinat: maket çerçevesi, mm. X = sim x * 10 (bant yönü), Y = (sim z + 14) * 10 (bant ekseni Y = 0,
+# +Y güneye, yani cebe ve kola doğru), Z yukarı. Bu, bant çerçevesiyle (conveyor.py) aynıdır.
+# Zeminin kuzey kenarı Y = -60, güney kenarı Y = 340.
+
+# SG90 / SG92R yükseklik ölçüleri (yaygın değerler, servo elde ölçülerek doğrulanacak).
+MICRO_SERVO.update({
+    "body_h": 22.7,
+    "ear_from_bottom": 15.9,       # kulakların alt yüzü, gövde tabanından
+    "ear_len": 32.2,               # kulaklar dahil boy
+    "shaft_from_end": 5.9,         # çıkış mili merkezi, gövdenin yakın ucundan
+    "horn_top": 32.0,              # gövde tabanından takılı kornanın üst yüzüne
+    "screw_pilot": 2.0,            # servonun kendi küçük vidası (basılınca ~1.75)
+})
+# Tek kollu plastik korna (servo kutusundan çıkan). Kola gömülür, servonun mil vidası kolun içinden geçer.
+HORN = {
+    "hub_d": 7.6, "arm_len": 20.0, "arm_w_root": 6.4, "arm_w_tip": 4.4, "t": 1.8,
+    "screw_d": 2.6, "head_d": 5.6, "head_h": 1.4,
+}
+
+# IR20 modülü: ölçüsü satıcı sayfasında yok. Yaygın FC-51 tipi kart varsayıldı (TAHMİN, cetvelle ölçülecek).
+# Kart düz durur, verici ve alıcı LED'leri kartın ön kenarında, kart düzlemine paralel ileri bakar.
+IR_MODULE = {
+    "pcb_l": 32.0, "pcb_w": 14.5, "pcb_t": 1.6,
+    "led_h": 3.0,                  # LED ekseni, kart üst yüzünden yukarıda
+    "fit": 0.6,                    # yuvada kartın iki yanına toplam boşluk
+}
+ZIP_TIE = {"w": 5.0, "t": 2.4}     # 100'lük paketteki 2,5-3,6 mm kablo bağı için tünel
+
+STATION = {
+    "x": -50.0,                    # istasyon merkezi (sim x -5)
+    "cube": 30.0,                  # ahşap küp
+    "mdf_half": 27.0,              # MDF şerit 54 mm: bant ekseninden ±27
+    "mdf_top": 29.0,               # BELT top - thick
+    "edge_y": -60.0,               # zemin kuzey kenarı
+}
+
+# Sarkaç itici: SG92R mili yatay (X ekseni boyunca), kol 150 mm, kürek ucu yaklaşık ±11 derece salınır.
+# Kızak, kremayer, rulman yok; kol doğrudan servo kornasına takılır.
+PUSHER = {
+    "pivot_y": 1.5, "pivot_z": 182.0,
+    "len": 150.0,                  # mil ekseninden kürek altına (kol dikken)
+    "lever_x": (-35.0, -30.0),     # kol plakası; doğu yüzünde korna cebi
+    "lever_w": 9.0,                # kol genişliği (Y)
+    "lever_bottom_z": 40.0,
+    "hub_r": 10.0,
+    "paddle_x": (-63.0, -35.0),    # küpten (30) biraz dar: cebin boğazından geçer
+    "paddle_t": 6.0,               # Y kalınlığı; ön yüz eksenden +3
+    "paddle_h": 20.0,
+    "front_rest_y": -25.0,         # geri: küpün kuzey yüzü -15, MDF kenarı -27
+    "front_push_y": 34.0,          # ileri: küp merkezi Y ~49, cep dayanağına kayar
+    "post_y": (-59.0, -47.0),
+    "foot": (-40.0, -59.0, -35.0), # ayak: X başlangıcı, Y aralığı
+}
+
+# Alma cebi (sim pickupPocket). Platform MDF'ten 0,2 mm alçak: küp basamağa takılmaz, aşağı kayar.
+POCKET = {
+    "y0": 27.5,                    # MDF kenarı + 0,5
+    "x": (-80.0, -20.0), "y1": 76.0,
+    "top": 28.8,
+    "rail_top": 36.0,              # kenarlar alçak: tutucu parmakları üstten iner
+    "throat": 34.0,                # V ağzının dar ucu (iç genişlik), küp 30
+    "mouth": 56.0,                 # V ağzının geniş ucu
+    "throat_y": 40.0,
+    "stop_y": 67.0,                # dayanak iç yüzü: küp merkezi en fazla Y 52
+    "wall": 2.0,
+    "cube_y": 52.0,                # sim productCenter (-5, -8.8)
+    "ir_beam_h": 4.0,              # cep IR ışını platformun bu kadar üstünde (parmaklardan uzak)
+}
+
+GOOD_BIN = {"x": (-265.0, -155.0), "y": (75.0, 170.0), "h": 50.0, "wall": 1.6}
+REJECT_BOX = {"x": (155.0, 213.0), "y": (-35.0, 35.0), "h": 35.0, "wall": 1.6,
+              "ramp_top": 27.0, "ramp_len": 30.0}
+CAMERA_MAST = {"x": (-125.0, -95.0), "post_y": (-60.0, -48.0), "shelf_z": 150.0, "shelf_t": 5.0,
+               "shelf_y1": -46.0,          # raf ucu: daha ileri uzarsa kameranın görüşünü keser
+               "foot_y1": -33.0}           # ayak ucu: bant desteği (x -110) Y -31'de başlar
+STATION_IR = {"x": -75.0, "beam_z": 45.0, "front_y": -28.0}

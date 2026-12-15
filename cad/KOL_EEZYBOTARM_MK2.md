@@ -39,7 +39,7 @@ Erişim, ölçüler ve gramaj STL'lerden ölçüldü: Bölüm 7.
 | 013 | lower base | Alt taban |
 | 014-019 | claw base, finger dx / sx, gear drive / driven, drive cover | SG90'lı tutucu (hızlı bağlantılı) |
 
-Tasarımcının ayarı: 0,3 mm katman, %30 doluluk, gerekli parçalarda destek. PLA ile de çalıştığı yazıyor. Bizim plan (PROJE_DURUMU 6.1): 0,2 mm katman, kol parçaları %40 doluluk ve 3 duvar. Delikler bilerek dar çizilmiş; **4 mm matkap ucuyla** açılarak ayarlanır.
+Tasarımcının ayarı: 0,3 mm katman, %30 doluluk, gerekli parçalarda destek. PLA ile de çalıştığı yazıyor. Bizim plan (PROJE_DURUMU 6.1): 0,2 mm katman, kol parçaları %25 doluluk ve 3 duvar (15 Aralık: %40 gereksiz bulundu). Delikler bilerek dar çizilmiş; **4 mm matkap ucuyla** açılarak ayarlanır.
 
 Önce servo yuvası deneme parçası (`cad/stl/servo_test.stl`) basılır; MG996R ana gövdeye (012) oturmazsa yuvayı genişletmek için bu ölçü kullanılır.
 
