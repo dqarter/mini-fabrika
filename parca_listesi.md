@@ -14,7 +14,7 @@ Alınmayacaklar: yedek MG996R (hazır kolun MG995'leri yedek), naylon ara parça
 |---|---|---|---|---|
 | 624ZZ rulman (4 x 13 x 5) | 4 | 40-80 | bant makaraları. **Yerine basılan burç** (`cad/stl/burc/burc_624.stl`, 4 adet) | isteğe bağlı: bulunursa daha az sürtünür |
 | 606ZZ rulman (6 x 17 x 6) | 1 | 30-60 | kol, dönen tabla. **Yerine basılan burç** (`burc_606.stl`, 2 adet) | isteğe bağlı |
-| 6 mm airsoft BB (plastik oyuncak tabanca mermisi, oyuncakçı veya kırtasiye) ya da 6 mm çelik bilye | 40 | 20-80 | kol, tabla bilye kanalı (25 yetmiyor). Basılmaz: baskı bilye yuvarlak çıkmaz, kanalda takılır. Ağır BB (0,25-0,30 g) daha sert ve düzgündür | zorunlu |
+| 6 mm bilye | 40 | 20-80 | kol, tabla bilye kanalı. **Yerine basılan bilye halkası** (`cad/stl/burc/bilye_halkasi.stl`): bilyeler tek parça, oluğun içinde kayar. Halka sıkışırsa yedek: 6 mm airsoft BB (oyuncakçı) veya çelik bilye | isteğe bağlı |
 
 ### Nalbur / hırdavat (vida)
 
@@ -79,7 +79,7 @@ Multimetre (**zorunlu**: regülatörler servo bağlanmadan 5,0 V'a ayarlanır), 
 | Fiberli somun | Normal somunun üstüne ikinci bir somun (kontra) veya bir damla oje ya da Japon yapıştırıcısı. Mafsallar sıkılmaz, döner kalır |
 | 624ZZ | Basılan burç (`py cad/bushings.py`); makaralar yeniden basılmaz |
 | 606ZZ | Basılan burç |
-| 6 mm bilye | Airsoft BB yukarıda birinci seçenek. Kol tablası hafif yük taşır ve yalnızca ±45 derece döner; çelik bilyeden biraz daha fazla aşınır. Bu kolda denendiği doğrulanmadı |
+| 6 mm bilye | Basılan bilye halkası; o da olmazsa airsoft BB. Kol tablası hafif yük taşır ve yalnızca ±45 derece döner |
 | M3 vida çeşitleri | M3 x 10/16/20/25 karışık kutulu set, veya direnc.net'ten boy boy 10'lu paket |
 
 ### Toplam (tahmin)

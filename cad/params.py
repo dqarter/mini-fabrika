@@ -161,3 +161,9 @@ BUSHING = {
     "bore_extra": 0.6,             # delik çizimde +0,6 (basılınca ~+0,35): mil rahat döner
     "chamfer": 0.5,                # alt kenar pahı: tabla taşması (fil ayağı) yuvaya girişi zorlaştırmasın
 }
+
+# Bilye halkası: kol tablasındaki 6 mm bilyelerin yerine tek parça, oluğun içinde kayar (yuvarlanmaz).
+# Oluk ekseni 013_lower_base ve 011_gearmast STL'lerinden ölçüldü: yarıçap 31,0 mm.
+# Kesit 6 mm daire, alt ve üstü 45 derecede düzlenmiş (desteksiz basılır). Bilyelerle aynı yükseklikte
+# oturur: parçalar arası boşluk bilyeyle 1,68, halkayla 1,62 mm (STL üstünde hesaplandı).
+BALL_RING = {"track_r": 31.0, "ball_d": 6.0}

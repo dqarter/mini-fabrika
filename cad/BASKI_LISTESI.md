@@ -78,6 +78,8 @@ Takma:
 - Mil deliğine biraz vazelin sür. Mil burcun içinde serbest dönmeli. Sıkıysa 4 mm (606 için 6 mm) matkap ucunu elle çevirerek deliği aç.
 - Yalnızca gergi makarasındaki iki burç ve sürücü makaranın motorsuz ucundaki burç kullanılır.
 
+`bilye_halkasi.stl`: kol tablasındaki 40 bilyenin yerine tek parça halka (ø68 x 4,2 mm, yaklaşık 6 g). Ayar: 4 duvar, %100, destek yok, düz yatar. Alt tabanın (013) oluğuna konur, üstüne dönen tabla dişlisi (011) oturur; ikisinin arasında bilyeyle aynı boşluk kalır (STL'ler üzerinde hesaplandı). Yuvarlanmaz, kayar: oluğa vazelin sür. Tabla zor dönerse halkanın üst ve altını ince zımparayla düzelt; yine olmazsa 6 mm airsoft BB'ye geç.
+
 ## Toplam
 
 | | Filament | Süre (V3 SE) |

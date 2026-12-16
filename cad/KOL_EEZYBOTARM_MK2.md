@@ -61,7 +61,7 @@ Tasarımcının listesi, Türkçe:
 | M3 x 20 vida + M3 kendinden kilitli somun | 2 + 2 | Nalbur |
 | M3 x 10 imbus başlı vida | 1 | Nalbur |
 | 606zz rulman (6 x 17 x 6 mm) | 1 | Rulmancı / hırdavat |
-| 6 mm bilye | 25 (yorumlara göre daha fazla) | Rulmancı veya bisikletçi |
+| 6 mm bilye | 25 (yorumlara göre daha fazla) | 16 Aralık: yerine basılan bilye halkası (`cad/stl/burc/bilye_halkasi.stl`); 606zz yerine burç (`burc_606.stl`) |
 
 **Toplu alım önerisi:** liste kısa olsa da montajda kayıp ve eksik çıkıyor. Alırken: M4 x 20'den 10, M4 nylon somundan 15, M3 x 10-20 karışık 10, M3 somun 10, 6 mm bilyeden 40 al. Tahmini toplam 100-250 TL.
 
