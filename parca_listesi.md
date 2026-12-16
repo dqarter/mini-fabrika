@@ -8,13 +8,13 @@ Durum: Robolink siparişi eksiksiz geldi (10 Aralık). Kol ve bant basıldı (ar
 
 Alınmayacaklar: yedek MG996R (hazır kolun MG995'leri yedek), naylon ara parça (Robolink'ten metal aralayıcı geldi), servo uzatma kablosu (30 cm jumper geldi), 1000 µF (680 µF geldi), pertinaks ve header (geldi).
 
-### Rulmancı veya bisikletçi
+### Rulmanlar (16 Aralık: yerine burç basılıyor)
 
 | Parça | Adet | TL | Nerede | |
 |---|---|---|---|---|
-| 624ZZ rulman (4 x 13 x 5) | 4 | 40-80 | bant makaraları (3 + 1 yedek) | zorunlu |
-| 606ZZ rulman (6 x 17 x 6) | 1 (+1 yedek) | 30-60 | kol, dönen tabla | zorunlu |
-| 6 mm çelik bilye | 40 | 30-80 | kol, tabla bilye kanalı (25 yetmiyor) | zorunlu |
+| 624ZZ rulman (4 x 13 x 5) | 4 | 40-80 | bant makaraları. **Yerine basılan burç** (`cad/stl/burc/burc_624.stl`, 4 adet) | isteğe bağlı: bulunursa daha az sürtünür |
+| 606ZZ rulman (6 x 17 x 6) | 1 | 30-60 | kol, dönen tabla. **Yerine basılan burç** (`burc_606.stl`, 2 adet) | isteğe bağlı |
+| 6 mm airsoft BB (plastik oyuncak tabanca mermisi, oyuncakçı veya kırtasiye) ya da 6 mm çelik bilye | 40 | 20-80 | kol, tabla bilye kanalı (25 yetmiyor). Basılmaz: baskı bilye yuvarlak çıkmaz, kanalda takılır. Ağır BB (0,25-0,30 g) daha sert ve düzgündür | zorunlu |
 
 ### Nalbur / hırdavat (vida)
 
@@ -77,9 +77,9 @@ Multimetre (**zorunlu**: regülatörler servo bağlanmadan 5,0 V'a ayarlanır), 
 |---|---|
 | M4 saplama | Aynı boy M4 cıvata ve somun: kol için M4 x 60 ve M4 x 35, bant için M4 x 70. Bir ucu başlı olur, iş görür |
 | Fiberli somun | Normal somunun üstüne ikinci bir somun (kontra) veya bir damla oje ya da Japon yapıştırıcısı. Mafsallar sıkılmaz, döner kalır |
-| 624ZZ | Rulmancıda ne bulunursa (625ZZ, 608ZZ gibi). Makaralar parametrik, yeni ölçüye göre yeniden çizilip kendi yazıcımızda basılır (bant tarafında yalnızca 3 küçük parça) |
-| 606ZZ | Rulmancıda standart ölçüdür. Yoksa 608ZZ (kaykay rulmanı) ve tabandaki yatağın yeniden çizimi |
-| 6 mm çelik bilye | Bisikletçi veya rulmancı. Yoksa 6 mm airsoft BB (plastik). Kol tablası hafif yük taşır, ama aşınma daha fazla olur; bu kolda denenmiş olduğu doğrulanmadı |
+| 624ZZ | Basılan burç (`py cad/bushings.py`); makaralar yeniden basılmaz |
+| 606ZZ | Basılan burç |
+| 6 mm bilye | Airsoft BB yukarıda birinci seçenek. Kol tablası hafif yük taşır ve yalnızca ±45 derece döner; çelik bilyeden biraz daha fazla aşınır. Bu kolda denendiği doğrulanmadı |
 | M3 vida çeşitleri | M3 x 10/16/20/25 karışık kutulu set, veya direnc.net'ten boy boy 10'lu paket |
 
 ### Toplam (tahmin)

@@ -69,6 +69,15 @@ Toplam yaklaşık 200 g (tahmin; dilimleyicide bakılır). `montaj_onizleme.stl`
 
 Montaj donanımı: 3 x 12 sunta vidası 15 adet, 4 kablo bağı (IR kartları). İtici kol servonun kendi mil vidasıyla kornaya bağlanır. Servo yuvaya kendi iki küçük vidasıyla takılır. Başka vida yok.
 
+## Burçlar: `cad/stl/burc/` (rulman yerine)
+
+`burc_plakasi.stl`: 4 adet 624 burcu (bant makaraları, 3 + 1 yedek) ve 2 adet 606 burcu (kol tablası, 1 + 1 yedek), tek tabla, yaklaşık 5 g, 20-30 dakika. Ayar: 0,2 mm katman, 4 duvar, %100 doluluk (küçük parça, dolu olsun), destek yok.
+
+Takma:
+- Burç makaradaki rulman yuvasına elle bastırılır. Gevşek kalırsa bir damla Japon yapıştırıcısı sür, ama yapıştırıcıyı deliğe kaçırma.
+- Mil deliğine biraz vazelin sür. Mil burcun içinde serbest dönmeli. Sıkıysa 4 mm (606 için 6 mm) matkap ucunu elle çevirerek deliği aç.
+- Yalnızca gergi makarasındaki iki burç ve sürücü makaranın motorsuz ucundaki burç kullanılır.
+
 ## Toplam
 
 | | Filament | Süre (V3 SE) |

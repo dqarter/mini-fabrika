@@ -152,3 +152,12 @@ CAMERA_MAST = {"x": (-125.0, -95.0), "post_y": (-60.0, -48.0), "shelf_z": 150.0,
                "shelf_y1": -46.0,          # raf ucu: daha ileri uzarsa kameranın görüşünü keser
                "foot_y1": -33.0}           # ayak ucu: bant desteği (x -110) Y -31'de başlar
 STATION_IR = {"x": -75.0, "beam_z": 45.0, "front_y": -28.0}
+
+# Rulman yerine basılan burçlar (cad/bushings.py, 2026-12-16). Yavaş dönüş (bant ~50 dev/dk, kol tablası
+# ±45 derece) ve hafif yük için yeterli; mil ile burç arasına biraz vazelin sürülür.
+BEARING_606 = {"od": 17.0, "w": 6.0, "id": 6.0}
+BUSHING = {
+    "od_extra": 0.0,               # dış çap rulmanınkiyle aynı: yuvalar rulmana göre çizildi
+    "bore_extra": 0.6,             # delik çizimde +0,6 (basılınca ~+0,35): mil rahat döner
+    "chamfer": 0.5,                # alt kenar pahı: tabla taşması (fil ayağı) yuvaya girişi zorlaştırmasın
+}
