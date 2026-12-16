@@ -5,15 +5,15 @@
 const int SERVO_PIN = 23;
 const int PULSE_MIN_US = 500;    // SG90: 0 derece
 const int PULSE_MAX_US = 2400;   // SG90: 180 derece
-const int START_ANGLE = 90;
+const int CENTER_US = 1500;      // MG996R ve SG90 orta nokta (90 derece): montajda kol bu konumda hizalanır
 
 Servo servo;
 
 void setup() {
   Serial.begin(115200);
   servo.attach(SERVO_PIN, PULSE_MIN_US, PULSE_MAX_US);
-  servo.write(START_ANGLE);
-  Serial.println("Hazir. Aci yaz (0-180):");
+  servo.writeMicroseconds(CENTER_US);
+  Serial.println("Orta konum (1500 us). Aci yaz (0-180):");
 }
 
 void loop() {
