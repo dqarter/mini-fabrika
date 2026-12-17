@@ -111,7 +111,7 @@ SolidWorks çizimine gerek yok: kaynak model Onshape'te açık. Değişiklik ger
 Sonuçlar:
 - **Taban dönüşü yaklaşık 90 derece** (25 dişlide 2:1 oran, 180 derecelik MG996R ile; 22 dişlide yaklaşık 80 derece). Alma cebi ve sağlam haznesi kol ekseninden bakınca bu açı içinde olmalı. En önemli yerleşim kısıtı budur.
 - Ön mafsalın teorik en uzak mesafesi omuzdan 282 mm (135 + 147). Tutucu ön mafsaldan yaklaşık 70-80 mm ileride. Tam açılmadan kaçınınca, **masa seviyesinde tutucu merkezi için tasarım aralığı kol ekseninden 150-250 mm** (tahmin; omuz yüksekliği ve eklem sınırları montajdan sonra kesinleşir). Bu değer simülasyonda gerçek bağ boylarıyla doğrulanacak.
-- Kol taban izi: alt taban 86 x 82 mm, servo gövdesiyle ana taban 160 x 90 mm. Masaya 3 delikle (ø6,5; aralık 48 ve 81,5 mm) vidalanır.
+- Kol taban izi: alt taban 86 x 82 mm, servo gövdesiyle ana taban 160 x 90 mm. Masaya 3 delikle (aralık 48 ve 81,5 mm) vidalanır. Delik ø3,4 ve 4,7 mm boyunda, üstünde ø6,5 x 3,3 mm vida başı havşası var (17 Aralık'ta yeniden ölçüldü; önceki "ø6,5" havşa çapıydı). Bu yüzden 3 x 12 sunta vidası kullanılır: 10 mm zemine yaklaşık 7 mm girer, alttan çıkmaz. 4 mm vida bu delikten geçmez.
 
 ### 7.2 Yuvalar ve delikler
 
