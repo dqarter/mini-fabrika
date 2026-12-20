@@ -89,6 +89,7 @@ Pin kuralları:
 - Servo ve çıkışlar açılış (strapping) pinlerine bağlanmaz: 0, 2, 5, 12, 15. 6-11 flash belleğe ayrılmıştır, hiç kullanılmaz. 14 açılışta PWM verdiği için servoya bağlanmaz.
 - 34, 35, 36, 39 yalnız giriştir ve dahili pull-up yoktur; IR modüllerinin kendi direnci yeterlidir.
 - Açılışta kolun zıplamaması için firmware her servoya önce dinlenme açısını yazar, sonra hareket başlar.
+- **Kol mekanik sınırları (2026-12-19 kalibrasyonu):** Yazılımda **dirsek (GPIO 19) kesinlikle `55° – 105°`** (`108°`'de gövdeye çarpıp zorlanır), **omuz–dirsek bağlı kısıtı `dirsek − omuz ≤ 34°`** (`dirsek = 105°` iken `omuz` min `71°`), **tutucu (GPIO 23, SG92R) `10° – 90°`** ile kısıtlanır.
 
 Elektrik notları: IR20 (5 V) sensör çıkışları gerilim bölücüyle 3,3 V'a indirilir (sinyal ile pin arası 22K, pin ile GND arası iki 22K seri). Motor sürücü L298N'dir (TB6612FNG stokta yoktu). Fan 12 V'tur ve DHT22 sıcaklık eşiğiyle açılır. 12 V en az 5 A fişli adaptör (açık 220 V klemensli trafo kullanılmaz) motoru, fanı ve regülatörleri besler. Servolar 5 V'u XL4016'dan alır, ESP32'den beslenmez; ESP32 yalnızca sinyal verir. Tüm GND'ler ortaktır. INA219 bant motorunun 12 V hattına seri bağlanır.
 

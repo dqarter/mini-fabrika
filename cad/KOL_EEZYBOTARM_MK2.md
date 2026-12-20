@@ -135,3 +135,12 @@ Parmaklar pimden uca yaklaşık 44-48 mm, iki pim arası 18,1 mm, uçlar içe k�
 ### 7.4 Filament ve süre
 
 Gerekli 20 parçanın (alternatif dişlilerden biri) katı hacmi toplam yaklaşık **542 cm3**. %30 doluluk ve duvarlarla etkin oran 0,45-0,65 alınırsa **yaklaşık 300-440 g PLA**. Orta hızda **25-35 saat**. En ağır parçalar: 001 base (yaklaşık 145 cm3), 012 mainbase (94), 002 mainarm (67). Önceki planda kol 210 g sanılıyordu; plan buna göre güncellendi (PROJE_DURUMU Bölüm 6).
+
+## 8. Fiziksel kalibrasyon ve güvenli açı sınırları (2026-12-19)
+
+Montaj (tüm eklemler 90° hizalanarak) ve kalibrasyon sonrası kesin mekanik kısıt:
+
+- **Dirsek (GPIO 19): güvenli açı aralığı kesinlikle `55° – 105°` olmalıdır.** Alt sınır `55°`, üst sınır `105°` (`108°`'de gövdeye çarpıp servo zorlanmaktadır). Tüm firmware ve arayüz kodlarında `dirsek` `55° – 105°` aralığına kilitlenir.
+- **Bağlı kısıt (omuz–dirsek güvenlik zarfı):** `dirsek = 105°` iken `omuz` en az **`71°`** olabilir (`dirsek − omuz ≤ 34°`). Firmware bu kuralı hem hedef seçiminde hem de her 20 ms ara adımda zorunlu tutar.
+- **Tutucu (GPIO 23, SG92R): güvenli açı aralığı `10° – 90°`** (maksimum üst sınır `90°`).
+- Tutucu servosu SG90 yerine **SG92R** ile değiştirilmiştir.

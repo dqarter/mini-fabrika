@@ -54,7 +54,7 @@ Sonuçları yaz veya fotoğrafını at; `params.py` içindeki `FIT` ve servo öl
 
 Basılmayan malzeme:
 - 3 adet 624ZZ rulman (2 gergi makarasında, 1 sürücü makaranın motorsuz ucunda)
-- M4 saplama 70 mm + 2 M4 fiberli somun + 4 M4 pul (gergi ekseni)
+- M4 saplama 75 mm + 2 M4 fiberli somun + 4 M4 pul (gergi ekseni; yatak dış genişliği 57 mm + iki yanda pul ve somun + 1-2 mm diş taşması)
 - M4 x 20 vida + M4 somun (sürücü makaranın rulman ekseni; yanağa diş açarak girer, somun kontra)
 - 3 x 12 mm sunta vidası, 20 adet (yataklar ve destekler zemine)
 - 1 cırt kelepçe (N20'yi beşiğe bağlar)

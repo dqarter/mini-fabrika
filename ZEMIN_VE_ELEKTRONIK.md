@@ -46,7 +46,7 @@ Kutu: 3 mm MDF; iç ölçü yaklaşık 11 x 37 cm, yükseklik 6,4 cm. Üst kapak
 ```
   kuzey (z=-19)                                             güney (z=19)
   ┌──────────────────────────────────────────────────────────────────┐
-  │ DC jak  anahtar  sigorta  klemens │ XL4016   LM2596 LM2596  L298N │  güç yarısı
+  │ ATX girişi anahtar sigorta        │ klemens 12V  5V  GND    L298N │  güç yarısı
   │                                   │                               │
   │ ESP32 #1 (pertinaks)   INA219     │ ESP32 #2 (pertinaks)  ADXL345 │  kontrol yarısı
   └──────────────────────────────────────────────────────────────────┘
@@ -58,26 +58,29 @@ Modüller zemine M3 naylon ara parçalarla (10 mm) vidalanır; altlarına kısa 
 ## 3. Güç dağıtımı
 
 ```
- 12 V 5 A adaptör ─► DC jak ─► anahtar ─► 5 A sigorta ─► klemens (12 V dağıtım)
-                                                          │
-         ┌───────────────┬────────────────┬───────────────┼────────────────┐
-         ▼               ▼                ▼               ▼                ▼
-   INA219 (seri) ─► L298N    MOSFET ─► fan   XL4016 ─► 5 V   LM2596 #1 ─► 5 V  LM2596 #2 ─► 5 V
-                   └► N20 motor              kol servoları   itici + IR'lar    iki ESP32 (VIN)
-                                             + 1000 µF       + 1000 µF         + OLED, sensörler
- Tüm GND'ler tek klemenste birleşir (adaptör, regülatörler, L298N, iki ESP32).
+ 300 W ATX güç kaynağı (ana anahtar: yeşil PS_ON ile siyah GND arasında)
+   ├─ sarı +12 V ─► 5 A sigorta ─► klemens 12 V ─┬─► INA219 (seri) ─► L298N ─► N20 motor
+   │                                              └─► MOSFET ─► fan
+   ├─ kırmızı +5 V ─► klemens 5 V ─┬─► kol servoları + 680 µF
+   │                               ├─► itici servo + 680 µF, IR'lar
+   │                               └─► iki ESP32 (VIN), OLED, sensörler
+   └─ siyah GND ─► klemens GND (tüm eksiler, L298N ve iki ESP32 dahil)
 ```
 
-- Regülatörler servo bağlanmadan önce multimetreyle **5,0 V**'a ayarlanır.
-- ESP32'ler çalışırken LM2596 #2'den VIN pininden beslenir (3V3 pinine 5 V verilmez). Programlarken USB takılır ve VIN kablosu çıkarılır: bazı klon kartlarda VIN ile USB arasında koruma diyotu yoktur, iki besleme birbirine karışabilir. GND bağlı kalır.
-- 1000 µF kondansatörler servo besleme klemensine, artı-eksi yönüne dikkat edilerek takılır.
+**Güç kaynağı (2026-12-20):** XL4016 kol akımında başarısız oldu. 12 V ve 5 V tek bir **300 W ATX kaynağından** alınır; ödünç 12 V 8,5 A kaynak, XL4016 ve LM2596'lar kullanılmaz. Kasa kapalı ve fişlidir, 220 V tarafına dokunulmaz.
+- Dağıtım lehimsiz, vidasız klemenslerle: 5 V, 12 V ve GND için üç klemens, bir yedek.
+- 12 V hattında kaynaktan hemen sonra 5 A sigorta: ATX kısa devrede kapanır ama ince kabloyu ısıtacak akımı verebilir.
+- ATX yeşil kablo GND'ye bağlanınca açılır; IC-134C anahtarı bu iki kablo arasına konur.
+
+- ESP32'ler çalışırken ATX 5 V klemensinden VIN pininden beslenir (3V3 pinine 5 V verilmez). Programlarken USB takılır ve VIN kablosu çıkarılır: bazı klon kartlarda VIN ile USB arasında koruma diyotu yoktur, iki besleme birbirine karışabilir. GND bağlı kalır.
+- 680 µF kondansatörler servo besleme klemensine, artı-eksi yönüne dikkat edilerek takılır.
 
 ## 4. Sinyal kabloları
 
 Kontrol odası ile sahadaki cihazlar arası 30-60 cm. Uzatma için 30 cm jumper kullanılır (40'lı ayrılabilen paket, 3'erli gruplar).
 
 **Kol servolarının beslemesi jumper'dan geçmez.** MG996R kalkışta 1,5-2,5 A çeker; ince jumper (26-28 AWG) 60 cm'de yaklaşık 0,5 V düşürür, servo titrer, ESP32 resetlenebilir. Bu yüzden:
-- XL4016 çıkışından kol tabanının altına **18-20 AWG kırmızı-siyah** tek hat çekilir.
+- 5 V klemensinden kol tabanının altına **18-20 AWG kırmızı-siyah** tek hat çekilir.
 - Kol tabanının altında küçük bir pertinaks veya klemens 5 V ve GND'yi 4 servoya dağıtır; 680 µF kondansatör de buraya takılır.
 - ESP32'den kola yalnızca 4 PWM sinyal teli ve bir GND teli jumper ile gider.
 
@@ -90,6 +93,8 @@ Kontrol odası ile sahadaki cihazlar arası 30-60 cm. Uzatma için 30 cm jumper 
 | DHT22, reed, buzzer, LED, fan, OLED, ADXL345, INA219 | #2 | oda içinde kısa jumper |
 
 Gerilim bölücüler (IR çıkışı 5 V → 3,3 V) ESP32 #1 pertinaksına lehimlenir.
+
+**Kol mekanik sınırları (2026-12-19):** Dirsek servosu (GPIO 19) yazılımda **kesinlikle `55° – 105°`** (`108°`'de gövdeye çarpıyor), **omuz–dirsek bağlı kısıtı `dirsek − omuz ≤ 34°`** (`dirsek = 105°` iken `omuz` min `71°`), tutucu servosu (GPIO 23, SG92R) **`10° – 90°`** ile kısıtlanır.
 
 ## 5. Kurulum sırası
 

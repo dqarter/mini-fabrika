@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Kol Kalibrasyon Paneli</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #1e1f24; color: #e6e6e6; margin: 0; padding: 20px; }
+  h1 { font-size: 20px; margin: 0 0 12px; }
+  .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
+  button { background: #3a3d46; color: #fff; border: 1px solid #555; border-radius: 6px; padding: 8px 14px; cursor: pointer; font-size: 14px; }
+  button:hover { background: #4a4e5a; }
+  button:disabled { opacity: .4; cursor: default; }
+  button.primary { background: #2e7d32; border-color: #2e7d32; }
+  button.danger { background: #b71c1c; border-color: #b71c1c; }
+  #status { font-size: 14px; padding: 4px 10px; border-radius: 12px; background: #555; }
+  #status.on { background: #2e7d32; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .card { background: #2a2c33; border-radius: 10px; padding: 14px; }
+  .card h2 { font-size: 16px; margin: 0 0 4px; display: flex; justify-content: space-between; }
+  .card .pin { color: #999; font-size: 12px; font-weight: normal; }
+  .val { font-size: 34px; font-weight: bold; text-align: center; margin: 6px 0; }
+  .actual { font-size: 12px; color: #999; text-align: center; }
+  input[type=range] { width: 100%; }
+  .steps { display: flex; gap: 6px; justify-content: center; margin-top: 8px; }
+  .steps button { padding: 6px 10px; }
+  .limits { display: flex; justify-content: space-between; font-size: 12px; color: #999; }
+  #log { background: #111; font-family: Consolas, monospace; font-size: 13px; height: 200px; overflow-y: auto; padding: 8px; border-radius: 8px; margin-top: 16px; white-space: pre-wrap; }
+  .speed { display: flex; align-items: center; gap: 8px; }
+  .speed input { width: 160px; }
+  .cmd { display: flex; gap: 8px; margin-top: 8px; }
+  .cmd input { flex: 1; background: #111; color: #eee; border: 1px solid #555; border-radius: 6px; padding: 8px; font-family: Consolas, monospace; }
+  .note { font-size: 12px; color: #aaa; margin-top: 10px; }
+</style>
+</head>
+<body>
+<h1>Kol Kalibrasyon Paneli <span style="font-size:13px;color:#999">(kol_kalibrasyon.ino, 115200 baud)</span></h1>
+
+<div class="bar">
+  <button id="connect" class="primary">Bağlan (COM seç)</button>
+  <button id="disconnect" disabled>Bağlantıyı kes</button>
+  <span id="status">bağlı değil</span>
+  <button id="center" disabled>Hepsi 90° (orta)</button>
+  <button id="state" disabled>Durum</button>
+  <div class="speed">Hız: <input type="range" id="speed" min="5" max="120" value="30" disabled><span id="speedVal">30</span>°/sn</div>
+</div>
+
+<div class="grid" id="joints"></div>
+
+<div class="cmd">
+  <input id="raw" placeholder="Elle komut (ör. t 100, orta, durum, hiz 20) — Enter ile gönder" disabled>
+  <button id="send" disabled>Gönder</button>
+</div>
+
+<div id="log"></div>
+<div class="note">
+  Kaydırıcıyı bıraktığında komut gönderilir; servo hedefe ayarlanan hızla yavaşça gider.
+  Sınırlar firmware'deki <code>lowDeg/highDeg</code> değerleridir (taban 0-180, omuz 0-180, dirsek 55-105 [108'de gövdeye çarpıyor], tutucu 10-90). Bağlı güvenlik zarfı: <code>dirsek − omuz ≤ 34°</code> (ör. dirsek 105° iken omuz min 71°).
+  Bir servo vınlayıp zorlanırsa: <b>Hepsi 90°</b> ya da PSU'yu kapat.
+</div>
+
+<script>
+const JOINTS = [
+  { key: 't', name: 'Taban',  pin: 17, min: 0,  max: 180 },
+  { key: 'o', name: 'Omuz',   pin: 18, min: 0,  max: 180 },
+  { key: 'd', name: 'Dirsek', pin: 19, min: 55, max: 105 },
+  { key: 'k', name: 'Tutucu', pin: 23, min: 10, max: 90 },
+];
+const nameToKey = { taban: 't', omuz: 'o', dirsek: 'd', tutucu: 'k' };
+
+let port = null, writer = null, reader = null, keepReading = false;
+const $ = id => document.getElementById(id);
+const logEl = $('log');
+
+function log(text, color) {
+  const line = document.createElement('div');
+  line.textContent = text;
+  if (color) line.style.color = color;
+  logEl.appendChild(line);
+  while (logEl.childNodes.length > 400) logEl.removeChild(logEl.firstChild);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+// Eklem kartlarını oluştur
+const grid = $('joints');
+for (const j of JOINTS) {
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.innerHTML = `
+    <h2>${j.name} <span class="pin">GPIO ${j.pin} · komut "${j.key}"</span></h2>
+    <div class="val" id="val-${j.key}">90°</div>
+    <div class="actual" id="act-${j.key}">ESP32: —</div>
+    <input type="range" id="rng-${j.key}" min="${j.min}" max="${j.max}" value="90" disabled>
+    <div class="limits"><span>${j.min}°</span><span>${j.max}°</span></div>
+    <div class="steps">
+      <button data-k="${j.key}" data-d="-10" disabled>−10</button>
+      <button data-k="${j.key}" data-d="-1" disabled>−1</button>
+      <button data-k="${j.key}" data-d="90" disabled>90</button>
+      <button data-k="${j.key}" data-d="1" disabled>+1</button>
+      <button data-k="${j.key}" data-d="10" disabled>+10</button>
+    </div>`;
+  grid.appendChild(card);
+  const rng = card.querySelector('input');
+  rng.addEventListener('input', () => { $('val-' + j.key).textContent = rng.value + '°'; });
+  rng.addEventListener('change', () => send(`${j.key} ${rng.value}`));
+}
+
+grid.addEventListener('click', e => {
+  const b = e.target.closest('button[data-k]');
+  if (!b) return;
+  const j = JOINTS.find(x => x.key === b.dataset.k);
+  const rng = $('rng-' + j.key);
+  const d = Number(b.dataset.d);
+  let v = d === 90 ? 90 : Number(rng.value) + d;
+  v = Math.max(j.min, Math.min(j.max, v));
+  rng.value = v;
+  $('val-' + j.key).textContent = v + '°';
+  send(`${j.key} ${v}`);
+});
+
+function setEnabled(on) {
+  document.querySelectorAll('input, button').forEach(el => {
+    if (el.id === 'connect') el.disabled = on;
+    else el.disabled = !on;
+  });
+  $('status').textContent = on ? 'bağlı' : 'bağlı değil';
+  $('status').className = on ? 'on' : '';
+}
+
+async function send(cmd) {
+  if (!writer) return;
+  log('> ' + cmd, '#8ab4f8');
+  await writer.write(new TextEncoder().encode(cmd + '\n'));
+}
+
+function handleLine(line) {
+  line = line.replace(/\r/g, '');
+  if (!line.trim()) return;
+  let color;
+  if (/sinirda|Bilinmeyen|GUVENLIK/.test(line)) color = '#ffb74d';
+  log(line, color);
+  // "taban 100 dereceye geldi"
+  let m = line.match(/^(taban|omuz|dirsek|tutucu) (\d+) dereceye geldi/);
+  if (m) $('act-' + nameToKey[m[1]]).textContent = 'ESP32: ' + m[2] + '°';
+  // "taban=90 (50-130)  omuz=..."
+  for (const mm of line.matchAll(/(taban|omuz|dirsek|tutucu)=(\d+)/g)) {
+    const k = nameToKey[mm[1]];
+    $('act-' + k).textContent = 'ESP32: ' + mm[2] + '°';
+  }
+  m = line.match(/hiz=(\d+)/);
+  if (m) { $('speed').value = m[1]; $('speedVal').textContent = m[1]; }
+}
+
+async function readLoop() {
+  const decoder = new TextDecoderStream();
+  const closed = port.readable.pipeTo(decoder.writable).catch(() => {});
+  reader = decoder.readable.getReader();
+  let buf = '';
+  try {
+    while (keepReading) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += value;
+      let i;
+      while ((i = buf.indexOf('\n')) >= 0) { handleLine(buf.slice(0, i)); buf = buf.slice(i + 1); }
+    }
+  } catch (e) { log('Okuma hatası: ' + e.message, '#ef5350'); }
+  finally { reader.releaseLock(); await closed; }
+}
+
+$('connect').onclick = async () => {
+  if (!('serial' in navigator)) { log('Bu tarayıcı Web Serial desteklemiyor. Chrome ya da Edge kullan.', '#ef5350'); return; }
+  try {
+    port = await navigator.serial.requestPort();
+    // DTR/RTS kapalı tutulursa bağlanırken ESP32 resetlenmez (kol açılışta sıçramaz)
+    await port.open({ baudRate: 115200 });
+    try { await port.setSignals({ dataTerminalReady: false, requestToSend: false }); } catch (e) {}
+    writer = port.writable.getWriter();
+    keepReading = true;
+    readLoop();
+    setEnabled(true);
+    log('Bağlandı.', '#81c784');
+    setTimeout(() => send('durum'), 300);
+  } catch (e) { log('Bağlanamadı: ' + e.message + ' (Arduino Seri Port Ekranı açıksa kapat)', '#ef5350'); }
+};
+
+$('disconnect').onclick = async () => {
+  keepReading = false;
+  try { await reader?.cancel(); } catch (e) {}
+  try { writer?.releaseLock(); } catch (e) {}
+  try { await port?.close(); } catch (e) {}
+  writer = null; port = null;
+  setEnabled(false);
+  log('Bağlantı kesildi.');
+};
+
+$('center').onclick = () => {
+  for (const j of JOINTS) { $('rng-' + j.key).value = 90; $('val-' + j.key).textContent = '90°'; }
+  send('orta');
+};
+$('state').onclick = () => send('durum');
+$('speed').oninput = () => $('speedVal').textContent = $('speed').value;
+$('speed').onchange = () => send('hiz ' + $('speed').value);
+$('send').onclick = () => { const v = $('raw').value.trim(); if (v) { send(v); $('raw').value = ''; } };
+$('raw').addEventListener('keydown', e => { if (e.key === 'Enter') $('send').click(); });
+setEnabled(false);
+</script>
+</body>
+</html>
