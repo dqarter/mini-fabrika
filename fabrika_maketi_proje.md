@@ -114,9 +114,12 @@ Koordinat sistemi Bölüm 6 ile aynıdır (cm, merkez 0, üst kenar z eksi). De�
 | Bozuk kutusu | 15.5, 21.3 | -17.5, -10.5 | 0, 3.5 | bant sonunda; -x tarafı rampa (y 2.7'den 3 cm boyunca iner, 2026-12-15) |
 | Robot kol tabanı (EEZYbotARM MK2) | -5 | 15 | 0 | taban r 4.5; omuz y = 10; cebe 23.8 cm, hazneye ~23 cm |
 | Sağlam haznesi | -26.5, -15.5 | -6.5, 3 | 0, 5 | kol 4 noktaya sırayla bırakır (orta ± 2.2, ± 2) |
-| Kontrol odası | 23, 34.5 | -19, 19 | 0, 6.4 | iki ESP32, L298N, INA219, ADXL345, DHT22; kapakta fan, OLED, buzzer, LED; batı duvarında kapı z[8, 12] |
+| Kontrol odası | 23, 34.5 | -4.6, 17 | 0, 6.5 | 2026-12-24: ATX kaynak kuzey ucu kapladığı için 38 cm'den 21,6 cm'ye kısaldı (henüz basılmadı); iki ESP32, L298N, INA219, ADXL345, DHT22; kapakta fan, OLED, buzzer, LED; batı duvarında kapı z[8, 12] |
+| ATX güç kaynağı (dik) | 24.45, 33.1 | -20.2, -5.9 | 0, 15.1 | 2026-12-24: 5 V ve 12 V; fişi kuzeye, kabloları odaya, fanı +x'e bakar; yüksekliği (8,6 cm) tahmin, ölçülecek |
 
-Fiziksel istasyon parçaları `cad/station.py` içinde çizilir; çakışmalar `cad/station_check.py` ile denetlenir. İtici, istasyon IR ve cep satırları 2026-12-15'te fiziksel tasarıma göre değişti. Dijital ikizin `config.js` dosyası henüz eski değerleri (krank-kayar, tepeden bakan IR) taşır, güncellenecek.
+Fiziksel istasyon parçaları `cad/station.py` içinde çizilir; çakışmalar `cad/station_check.py` ile denetlenir. İtici, istasyon IR ve cep satırları 2026-12-15'te fiziksel tasarıma göre değişti. Dijital ikiz 2026-12-24'te bu tabloya geçirildi (`dijital-ikiz/src/config.js`).
+
+**Görünüş yönü (2026-12-24):** Basılan parçalar bu tablonun kuşbakışı çiziminin aynasıdır (`cad/params.py` x, z, yukarı ekseni sol ellidir). Tablodaki sayılar geçerlidir; gerçek makette ve ikizde z ters yönde görünür: bant izleyiciye yakın kenarda soldan sağa akar, kol arkada, kontrol odası ve kaynak sağdadır. Parça yeniden basılmaz. İkizde çeviri tek yerdedir (`toSceneZ`).
 
 Bölge zeminleri: üretim hattı x[-30, 22] z[-20, -6.5] (görüntü izleme bölümü x[-9, 1]), robot kol x[-30, 8] z[-6.5, 19], kontrol odası x[22.5, 35].
 

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { PRODUCT_CONFIG } from '../config.js';
+import { PRODUCT_CONFIG, toSceneZ } from '../config.js';
 
 /**
  * 3 x 3 x 3 cm ahşap ürün küplerinin 3D sahne katmanı.
@@ -34,7 +34,7 @@ export function createProductsLayer() {
 
   const meshById = new Map();
 
-  function syncProducts(productStates) {
+  function syncProducts(productStates, heldYawRad = 0) {
     const activeIds = new Set();
 
     for (const item of productStates) {
@@ -61,7 +61,9 @@ export function createProductsLayer() {
         entry.kind = item.kind;
       }
 
-      entry.mesh.position.set(item.x, item.y, item.z);
+      entry.mesh.position.set(item.x, item.y, toSceneZ(item.z));
+      // Tutulan küp kolla döner; bırakılınca o açıyla kalır
+      if (item.state === 'HELD_BY_ARM') entry.mesh.rotation.y = heldYawRad;
     }
 
     // Silinen veya sıfırlanan küpleri sahneden temizle

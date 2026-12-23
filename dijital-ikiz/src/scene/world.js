@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { SCENE_CONFIG } from '../config.js';
 import { buildFactoryScene } from './factoryScene.js';
 
 /**
- * 3D sahne, ışıklandırma, kamera hazır görünümleri ve statik maket yerleşimi.
+ * 3D sahne, ışıklandırma, kamera hazır görünümleri ve gerçek maket modeli.
  */
-export function createWorld(container) {
+export function createWorld(container, model) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(SCENE_CONFIG.backgroundColor);
 
@@ -19,12 +20,6 @@ export function createWorld(container) {
     SCENE_CONFIG.camera.near,
     SCENE_CONFIG.camera.far,
   );
-  camera.position.set(
-    SCENE_CONFIG.camera.initialPosition.x,
-    SCENE_CONFIG.camera.initialPosition.y,
-    SCENE_CONFIG.camera.initialPosition.z,
-  );
-
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setSize(width, height);
   renderer.setPixelRatio(window.devicePixelRatio || 1);
@@ -32,6 +27,11 @@ export function createWorld(container) {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.domElement.id = 'viewport';
   container.appendChild(renderer.domElement);
+
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment()).texture;
+  scene.environmentIntensity = SCENE_CONFIG.environmentIntensity;
+  pmrem.dispose();
 
   // Ortam, yarımküre ve yönlü ana ışıklandırma
   const ambientLight = new THREE.AmbientLight(
@@ -57,7 +57,9 @@ export function createWorld(container) {
     SCENE_CONFIG.dirLightPosition.z,
   );
   dirLight.castShadow = true;
-  dirLight.shadow.mapSize.set(1024, 1024);
+  dirLight.shadow.mapSize.set(2048, 2048);
+  dirLight.shadow.bias = -0.0004;
+  dirLight.shadow.normalBias = 0.05;
   dirLight.shadow.camera.near = 10;
   dirLight.shadow.camera.far = 160;
   dirLight.shadow.camera.left = -45;
@@ -76,27 +78,28 @@ export function createWorld(container) {
   gridHelper.position.y = SCENE_CONFIG.grid.yOffset;
   scene.add(gridHelper);
 
-  // Aşama 1 statik fabrika maketi
-  const factory = buildFactoryScene();
+  const factory = buildFactoryScene(model);
   scene.add(factory.root);
 
   const controls = new OrbitControls(camera, renderer.domElement);
-  controls.target.set(
-    SCENE_CONFIG.camera.lookAt.x,
-    SCENE_CONFIG.camera.lookAt.y,
-    SCENE_CONFIG.camera.lookAt.z,
-  );
   controls.enableDamping = true;
-  controls.update();
 
   function setCameraPreset(presetKey) {
     const preset = SCENE_CONFIG.camera.presets[presetKey];
     if (!preset) return false;
-    camera.position.set(preset.position.x, preset.position.y, preset.position.z);
     controls.target.set(preset.target.x, preset.target.y, preset.target.z);
+    // Dar pencerede aynı genişlik sığsın diye kamera geri çekilir
+    const pullBack = Math.max(1, SCENE_CONFIG.camera.presetAspect / camera.aspect);
+    camera.position
+      .set(preset.position.x, preset.position.y, preset.position.z)
+      .sub(controls.target)
+      .multiplyScalar(pullBack)
+      .add(controls.target);
     controls.update();
     return true;
   }
+
+  setCameraPreset('perspective');
 
   function handleResize() {
     const w = container.clientWidth || window.innerWidth;

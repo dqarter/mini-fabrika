@@ -13,7 +13,7 @@ function stepSimulation(systems, totalSec, stepSec = 0.05) {
   }
 }
 
-describe('Aşama 3: Sahte YOLOv8 kararı, krank-kayar itici ve 5 sn zaman aşımı', () => {
+describe('Aşama 3: Sahte YOLOv8 kararı, sarkaç itici ve 5 sn zaman aşımı', () => {
   it('OK kararında itici servo küpü alma cebine (-5, -8.8) iter ve fabrika/tampon/durum dolu yayınlar', () => {
     const eventBus = createEventBus();
     const decisions = [];

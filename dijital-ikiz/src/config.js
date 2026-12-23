@@ -10,11 +10,18 @@
 export const BOARD_CONFIG = Object.freeze({
   width: 70,
   depth: 40,
-  thickness: 1,
+  thickness: 1.2, // TAHMİN: levha 10-15 mm, ölçülecek
   x: Object.freeze([-35, 35]),
   z: Object.freeze([-20, 20]),
-  y: Object.freeze([-1, 0]),
+  y: Object.freeze([-1.2, 0]),
 });
+
+/**
+ * Çekirdek ve MQTT spesifikasyon 2A.4 eksenini kullanır (bant z = -14). Basılan parçalar bu planın
+ * aynasına göre üretildi (cad/params.py sol elli eksen), bu yüzden sahnede z ters çevrilir:
+ * bant izleyiciye yakın, kol arkada, kontrol odası sağda durur. Çeviri yalnızca buradan yapılır.
+ */
+export const toSceneZ = (specZ) => -specZ;
 
 // Bölge zeminleri (Spesifikasyon 2A.4)
 export const ZONES_CONFIG = Object.freeze({
@@ -70,62 +77,56 @@ export const LAYOUT_2A4 = Object.freeze({
     z: -14,
   }),
 
-  // 4. IR20 (yansımalı, aşağı bakar)
+  // 4. İstasyon IR20 (yansımalı, bandın kuzeyinde ayakta, ışını bandı enine keser)
   stationIr: Object.freeze({
-    x: -5,
-    z: -14,
-    y: 9,
-    post: Object.freeze({
-      x: Object.freeze([-1.6, -0.8]),
-      z: Object.freeze([-19.4, -18.6]),
-      y: Object.freeze([0, 10]),
-    }),
+    x: -7.5,
+    z: Object.freeze([-20, -17]),
+    y: 4.5,
   }),
 
-  // 5. İtici (SG90/MG90S + krank-kayar)
+  // 5. İtici (SG92R sarkaç)
   pusher: Object.freeze({
-    x: Object.freeze([-6, -4]),
-    z: Object.freeze([-19.6, -16.2]),
-    y: Object.freeze([0, 8.5]),
-    shaftZ: -17.3,
-    crankCm: 2.8,
-    rodCm: 3.5,
-    paddleSize: Object.freeze({ x: 2.6, z: 0.8, y: 2 }),
-    frontFaceZ: Object.freeze([-16.2, -10.6]),
+    x: Object.freeze([-6.3, 0.2]),
+    z: Object.freeze([-19.9, -10.6]),
+    y: Object.freeze([0, 19.2]),
+    pivot: Object.freeze({ y: 18.2, z: -13.85 }),
+    swingDeg: 11.3,
+    frontFaceZ: Object.freeze([-16.5, -10.6]),
   }),
 
   // 6. Alma cebi
   pickupPocket: Object.freeze({
-    x: Object.freeze([-7.2, -2.8]),
-    z: Object.freeze([-12, -6.7]),
-    y: Object.freeze([2, 3.5]),
-    platformTopY: 3,
-    funnelZ: Object.freeze([-11.7, -10.6]),
-    backstopZ: Object.freeze([-7, -6.7]),
+    x: Object.freeze([-8, -2]),
+    z: Object.freeze([-11.25, -6.4]),
+    y: Object.freeze([0, 3.6]),
+    platformTopY: 2.88,
+    backstopZ: -7.3,
     productCenter: Object.freeze({ x: -5, z: -8.8 }),
   }),
 
-  // 7. Cep IR20 (cebin +x yanında, yana bakar)
+  // 7. Cep IR20 (cebin +x yanında, -x yönüne bakar)
   pocketIr: Object.freeze({
-    x: -2.2,
+    x: -2.5,
     z: -8.8,
-    y: 3,
+    y: 3.3,
+    boardEndX: 0.7,
   }),
 
   // 8. Webcam
   webcam: Object.freeze({
-    x: Object.freeze([-11, -9]),
-    z: Object.freeze([-19, -18]),
+    x: Object.freeze([-12.5, -9.5]),
+    z: Object.freeze([-20, -17.3]),
     y: Object.freeze([0, 17.5]),
     headCenter: Object.freeze({ x: -10, y: 16.5, z: -18.8 }),
   }),
 
   // 9. Bozuk kutusu
   rejectBox: Object.freeze({
-    x: Object.freeze([15.3, 21.3]),
+    x: Object.freeze([15.5, 21.3]),
     z: Object.freeze([-17.5, -10.5]),
     y: Object.freeze([0, 3.5]),
-    lowWestWallHeight: 1.5,
+    rampTopY: 2.7,
+    floorTopY: 0.56, // küp rampanın dibine yaslanır
   }),
 
   // 10. Robot kol tabanı (EEZYbotARM MK2)
@@ -144,6 +145,7 @@ export const LAYOUT_2A4 = Object.freeze({
     x: Object.freeze([-26.5, -15.5]),
     z: Object.freeze([-6.5, 3]),
     y: Object.freeze([0, 5]),
+    floorTopY: 0.16,
     center: Object.freeze({ x: -21, z: -1.75 }),
     dropOffset: Object.freeze({ dx: 2.2, dz: 2 }),
     dropPoints: Object.freeze([
@@ -154,12 +156,19 @@ export const LAYOUT_2A4 = Object.freeze({
     ]),
   }),
 
-  // 12. Kontrol odası
+  // 12. Kontrol odası (kaynak kuzey ucu kapladığı için kısaldı)
   controlRoom: Object.freeze({
     x: Object.freeze([23, 34.5]),
-    z: Object.freeze([-19, 19]),
-    y: Object.freeze([0, 6.4]),
+    z: Object.freeze([-4.6, 17]),
+    y: Object.freeze([0, 6.5]),
     westDoorZ: Object.freeze([8, 12]),
+  }),
+
+  // 13. Dik duran ATX güç kaynağı (yükseklik 8,6 cm TAHMİN; fişi kuzeye, fanı doğuya bakar)
+  powerSupply: Object.freeze({
+    x: Object.freeze([24.45, 33.1]),
+    z: Object.freeze([-20.2, -5.9]),
+    y: Object.freeze([0, 15.1]),
   }),
 });
 
@@ -194,17 +203,35 @@ export const ARM_CONFIG = Object.freeze({
   maxPickRetries: 2,
 });
 
+// Basılan kolun STL'lerden okunan gerçek geometrisi. Çekirdeğin (ARM_CONFIG) tahmini ölçülerinden farklıdır;
+// src/core/armRetarget.js uç noktasını koruyarak açıları buna göre çözer.
+export const REAL_ARM_CONFIG = Object.freeze({
+  shoulderY: 9.368,
+  mainArmCm: 13.5,
+  forearmCm: 14.7,
+  tipForwardCm: 9.5,      // bilekten tutucu merkezine
+  tipDropCm: 0.7,         // tutucu merkezi bileğin altında
+  yawAtPocketDeg: 80,     // model taban açısı, cebe bakarken
+  coreBaseAtPocketDeg: 90,
+  fingerOpenDeg: -30,
+  fingerClosedDeg: -22,   // parmak arası yaklaşık 30 mm (küp)
+  limitsDeg: Object.freeze({
+    yaw: Object.freeze([0, 80]),
+    main: Object.freeze([30, 110]),
+    forearm: Object.freeze([-75, 30]),
+  }),
+});
+
 // Ürün (3 cm ahşap küp) yapılandırması
 export const PRODUCT_CONFIG = Object.freeze({
   sizeCm: 3,
   spawnX: -22,
   minSpawnGapCm: 4.0,
   beltSpeedRangeCmPerSec: Object.freeze([2, 15]),
+  // Rampanın önünde yan yana iki küp sığar
   rejectBoxRestSlots: Object.freeze([
-    Object.freeze({ x: 16.9, z: -15.6 }),
-    Object.freeze({ x: 19.7, z: -15.6 }),
-    Object.freeze({ x: 16.9, z: -12.4 }),
-    Object.freeze({ x: 19.7, z: -12.4 }),
+    Object.freeze({ x: 19.6, z: -15.6 }),
+    Object.freeze({ x: 19.6, z: -12.4 }),
   ]),
   colors: Object.freeze({
     woodDefault: 0xd4a373,
@@ -217,7 +244,6 @@ export const PRODUCT_CONFIG = Object.freeze({
 // Zamanlama ve simülasyon hız seçenekleri
 export const TIMING_CONFIG = Object.freeze({
   decisionTimeoutSec: 5,
-  irCenteringDistanceCm: 1.5,
   yoloDelayRangeSec: Object.freeze([0.35, 0.8]),
   yoloConfidenceRange: Object.freeze([0.86, 0.99]),
   defaultDefectRate: 0.25,
@@ -266,24 +292,24 @@ export const ROOM_CONFIG = Object.freeze({
 export const SCENE_CONFIG = Object.freeze({
   backgroundColor: 0x1a1d24,
   ambientLightColor: 0xffffff,
-  ambientLightIntensity: 0.75,
+  ambientLightIntensity: 0.25,
   hemiSkyColor: 0xe2e8f0,
   hemiGroundColor: 0x334155,
   hemiIntensity: 0.45,
   dirLightColor: 0xfffbeb,
-  dirLightIntensity: 1.15,
+  dirLightIntensity: 1.9,
+  environmentIntensity: 0.45,
   dirLightPosition: Object.freeze({ x: 32, y: 65, z: 38 }),
   camera: Object.freeze({
     fov: 45,
+    presetAspect: 1.78, // hazır açılar 16:9 pencereye göre ayarlı
     near: 0.5,
     far: 500,
-    initialPosition: Object.freeze({ x: 0, y: 54, z: 56 }),
-    lookAt: Object.freeze({ x: 0, y: 3, z: 0 }),
     presets: Object.freeze({
       perspective: Object.freeze({
         label: 'Perspektif',
-        position: Object.freeze({ x: 0, y: 54, z: 56 }),
-        target: Object.freeze({ x: 0, y: 3, z: 0 }),
+        position: Object.freeze({ x: -27, y: 40, z: 57 }),
+        target: Object.freeze({ x: 0, y: 5, z: 0 }),
       }),
       top: Object.freeze({
         label: 'Üstten',
@@ -293,143 +319,66 @@ export const SCENE_CONFIG = Object.freeze({
       front: Object.freeze({
         label: 'Önden',
         position: Object.freeze({ x: 0, y: 18, z: 68 }),
-        target: Object.freeze({ x: 0, y: 4, z: 0 }),
+        target: Object.freeze({ x: 0, y: 7, z: 0 }),
       }),
-      side: Object.freeze({
-        label: 'Yandan',
-        position: Object.freeze({ x: -58, y: 26, z: -4 }),
-        target: Object.freeze({ x: -5, y: 4, z: -4 }),
+      station: Object.freeze({
+        label: 'İstasyon',
+        position: Object.freeze({ x: 13, y: 25, z: 36 }),
+        target: Object.freeze({ x: -5, y: 6, z: 8 }),
+      }),
+      room: Object.freeze({
+        label: 'Kontrol odası',
+        position: Object.freeze({ x: 16, y: 34, z: -27 }),
+        target: Object.freeze({ x: 28, y: 4, z: -4 }),
       }),
     }),
   }),
   grid: Object.freeze({
     size: 90,
     divisions: 18,
-    yOffset: -1.02,
+    yOffset: -3.25,
     colorCenterLine: 0x4b5563,
     colorGrid: 0x282d38,
   }),
 });
 
-// Maket bileşenlerinin sade malzeme renkleri ve duvar/detay kalınlıkları (cm)
+// İkizin kendi çizdiği parçaların renkleri ve ölçüleri (cm); basılan parçalar modelden gelir
 export const MAKET_STYLE = Object.freeze({
   colors: Object.freeze({
-    plywood: 0xc8a97e,
-    plywoodEdge: 0xa68458,
-    zoneProduction: 0x2b3a4a,
-    zoneVision: 0x364d63,
-    zoneArm: 0x273e37,
-    zoneRoom: 0x3b3345,
-    plaOrange: 0xea580c,
-    plaBlue: 0x2563eb,
-    plaDark: 0x334155,
-    plaLight: 0x94a3b8,
-    plaRed: 0xdc2626,
-    plaGreen: 0x16a34a,
-    beltRubber: 0x1e293b,
-    mdfWood: 0x9c7a54,
-    metalSteel: 0xcbd5e1,
-    motorBrass: 0xd97706,
-    servoBlue: 0x1d4ed8,
-    servoBlack: 0x1f2937,
-    pcbBlue: 0x1e40af,
-    pcbRed: 0x991b1b,
-    pcbGreen: 0x166534,
-    oledScreen: 0x0f172a,
-    oledGlow: 0x38bdf8,
+    beltSlat: 0x6b7280,
+    fanFrame: 0x1f2123,
+    fanBlade: 0x4b5563,
     ledOff: 0x7f1d1d,
     ledAlarmOn: 0xff2222,
-    buzzerBlack: 0x111827,
-    roomWall: 0xcbd5e1,
-    roomDoor: 0x94a3b8,
-    roomLid: 0xe2e8f0,
-    stationStripe: 0xfacc15,
-    beltSlat: 0x3b495e,
     irLedOff: 0x14532d,
     irLedOn: 0x4ade80,
     irBeam: 0xef4444,
   }),
-  // Küçük yapısal kalınlıklar (tüm sihirli sayılar burada toplanır)
   dims: Object.freeze({
-    wallThickness: 0.3,
-    floorThickness: 0.25,
-    postWidth: 0.5,
-    shaftRadius: 0.2,
-    rollerSegments: 24,
-    cylinderSegments: 28,
-    conveyorRailWidth: 0.5,
+    rollerSegments: 16,
     beltSlatSpacingCm: 4.5,
     beltSlatWidthCm: 0.22,
-    beltSlatHeightCm: 0.03,
-    rollerMarkerWidth: 0.24,
-    stationStripeWidth: 0.4,
-    stationStripeHeight: 0.04,
-    irArmThickness: 0.4,
-    irModuleSize: Object.freeze({ x: 1.4, y: 0.5, z: 2.2 }),
-    irEyeRadius: 0.18,
-    irEyeLength: 0.35,
+    beltSlatHeightCm: 0.04,
     irStatusLedRadius: 0.18,
+    irLedRiseCm: 0.35,
+    irLedInsetCm: 0.6,
     irBeamRadius: 0.05,
-    irBeamIdleOpacity: 0.2,
-    irBeamActiveOpacity: 0.65,
-    pusherBaseTopY: 4.8,
-    pusherServoSize: Object.freeze({ x: 1.22, y: 2.28, z: 2.28 }),
-    pusherLinkThickness: 0.25,
-    pusherLinkWidth: 0.5,
-    pusherGuideY: 2.6,
-    pocketLegRadius: 0.3,
-    pocketFunnelWallThickness: 0.35,
-    webcamPoleRadius: 0.38,
-    webcamBaseHeight: 0.4,
-    webcamHeadSize: Object.freeze({ x: 2.0, y: 1.4, z: 1.4 }),
-    webcamLensRadius: 0.35,
-    webcamLensLength: 0.3,
-    binSlotMarkerHeight: 0.06,
-    binSlotMarkerSize: 2.6,
-    armLowerBaseHeight: 2.2,
-    armTurntableHeight: 1.0,
-    armSidePlateThickness: 0.6,
-    armSidePlateWidth: 3.4,
-    armSidePlateSpacingX: 2.0,
-    armServoBlockSize: Object.freeze({ x: 2.0, y: 4.1, z: 4.1 }),
-    armPinRadius: 0.25,
-    armBeamWidth: 1.1,
-    armBeamThickness: 0.7,
-    armRodThickness: 0.3,
-    armClawBridgeWidth: 2.4,
-    armClawRailWidth: 5.4,
-    armFingerLength: 4.4,
-    armFingerThickness: 0.4,
-    armFingerHeight: 1.4,
-    armFingerPivotHalfGap: 0.9,
-    armFingerClosedHalfGap: 1.55,
-    armFingerOpenExtraGap: 0.95,
-    roomWallThickness: 0.4,
-    roomLidThickness: 0.25,
-    roomLidOpacity: 0.32,
-    roomDoorHeight: 4.8,
-    roomFanRadius: 2.0,
-    roomFanHeight: 0.5,
-    roomOledSize: Object.freeze({ x: 2.6, y: 0.2, z: 2.8 }),
-    roomBuzzerRadius: 0.65,
-    roomBuzzerHeight: 0.6,
-    roomLedRadius: 0.4,
-    roomBoardY: 0.35,
-    esp32Size: Object.freeze({ x: 2.8, y: 0.4, z: 5.2 }),
-    l298nSize: Object.freeze({ x: 4.3, y: 1.2, z: 4.3 }),
-    smallSensorSize: Object.freeze({ x: 2.0, y: 0.35, z: 1.6 }),
-    dht22Size: Object.freeze({ x: 1.6, y: 0.8, z: 2.5 }),
-    roomInternalLayout: Object.freeze({
-      esp32Line: Object.freeze({ x: 26.2, z: -13.0 }),
-      esp32Room: Object.freeze({ x: 31.2, z: -13.0 }),
-      l298n: Object.freeze({ x: 26.8, z: -4.5 }),
-      ina219: Object.freeze({ x: 31.5, z: -4.5 }),
-      adxl345: Object.freeze({ x: 26.8, z: 3.0 }),
-      dht22: Object.freeze({ x: 31.5, z: 3.0 }),
-      fan: Object.freeze({ x: 28.8, z: 12.5 }),
-      oled: Object.freeze({ x: 28.8, z: -12.5 }),
-      buzzer: Object.freeze({ x: 26.5, z: 16.5 }),
-      led: Object.freeze({ x: 31.0, z: 16.5 }),
+    irBeamIdleOpacity: 0.25,
+    irBeamActiveOpacity: 0.8,
+    roomLidLiftCm: 12,
+    roomLidSpeedCmPerSec: 14,
+    fan: Object.freeze({
+      position: Object.freeze([31.2, 6.1, -14]),
+      size: 4,
+      height: 1,
+      holeRadius: 1.875,
+      hubRadius: 0.8,
+      bladeHeight: 0.6,
+      bladeGap: 0.1,
+      bladeThickness: 0.08,
+      bladeWidth: 0.7,
+      bladePitchRad: 0.6,
+      bladeCount: 7,
     }),
   }),
 });

@@ -1,6 +1,5 @@
 import {
   LAYOUT_2A4,
-  MAKET_STYLE,
   MQTT_TOPICS,
   PRODUCT_CONFIG,
   TIMING_CONFIG,
@@ -10,7 +9,8 @@ import {
  * ESP32 #1 Üretim Hattı ve İtici Akış Mantığı (Aşama 2 + Aşama 3).
  *
  * Kurallar (fabrika_maketi_proje.md 2A.4):
- * - Ürün IR20 ışınına girince ortalanıp (x = -5) durur, YOLOv8 kararı beklenir.
+ * - Ürün IR20 ışınına (x = -7.5) girince bant, ürün ortalanana (x = -5) kadar ilerleyip durur; karar beklenir.
+ *   Duran küp ışının dışında kaldığı için istasyonda IR'ın kendisi boş okur.
  * - OK kararı: alma cebi boşsa itici servo küpü V ağızlı cebe (-5, -8.8) iter ve geri çekilir;
  *   cep IR20 `fabrika/tampon/durum` { durum: 'dolu' } yayınlar. Cep doluysa ürün istasyonda bekler,
  *   cep boşalınca otomatik itilir.
@@ -26,8 +26,10 @@ export function createLineLogic({ eventBus }) {
   const halfCube = PRODUCT_CONFIG.sizeCm * 0.5;
   const beltCubeY = conv.beltTopY + halfCube;
   const pocketCubeY = pocketCfg.platformTopY + halfCube;
-  const rejectRestY = MAKET_STYLE.dims.floorThickness + halfCube;
-  const irTriggerCenterX = stationX - TIMING_CONFIG.irCenteringDistanceCm;
+  const rejectRestY = LAYOUT_2A4.rejectBox.floorTopY + halfCube;
+  // Işın istasyondan önce: küpün ön yüzü ışına girince bant, küp ortalanana kadar ilerler
+  const irX = LAYOUT_2A4.stationIr.x;
+  const irTriggerCenterX = irX - halfCube;
   const beltExitCenterX = conv.x[1] + halfCube;
 
   let beltRunning = false;
@@ -51,7 +53,7 @@ export function createLineLogic({ eventBus }) {
       (p) =>
         p.state !== 'IN_REJECT_BOX' &&
         p.state !== 'IN_POCKET' &&
-        Math.abs(p.x - stationX) <= halfCube + 1e-6 &&
+        Math.abs(p.x - irX) <= halfCube + 1e-6 &&
         Math.abs(p.z - conv.productLineZ) <= halfCube + 1e-6,
     );
   }

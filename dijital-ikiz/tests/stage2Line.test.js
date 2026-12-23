@@ -43,7 +43,7 @@ describe('Aşama 2: Konveyör bant, ürün hareketi ve IR20 algılama mantığı
     expect(events.at(-1).durum).toBe('giris_dolu');
   });
 
-  it('ürün IR20 ışınına (x = -6.5) girince algılar, x = -5.0 noktasında ortalayıp bandı durdurur', () => {
+  it('küpün ön yüzü IR20 ışınına (x = -7.5) girince algılar, x = -5 noktasında ortalayıp bandı durdurur', () => {
     const eventBus = createEventBus();
     const events = [];
     eventBus.subscribe(MQTT_TOPICS.CONVEYOR_STATUS, (msg) => events.push(msg));
@@ -51,27 +51,27 @@ describe('Aşama 2: Konveyör bant, ürün hareketi ve IR20 algılama mantığı
     const line = createLineLogic({ eventBus });
     line.spawnProduct(); // x = -22, hız = 6 cm/s
 
-    // 2.5 sn sonra: -22 + 15 = -7.0 cm (henüz ön yüz x = -5.5, IR'a girmedi)
-    line.update(2.5);
-    expect(line.getState().products[0].x).toBeCloseTo(-7.0, 4);
+    // 2.1 sn: x = -9.4, ön yüz -7.9: ışına girmedi
+    line.update(2.1);
+    expect(line.getState().products[0].x).toBeCloseTo(-9.4, 4);
     expect(line.getState().stationIrActive).toBe(false);
-    expect(line.getState().beltRunning).toBe(true);
 
-    // 0.1 sn daha (+0.6 cm -> x = -6.4 cm): ön yüz x = -4.9, IR ışınına girdi!
+    // 0.1 sn daha: x = -8.8, ön yüz -7.3: ışında, bant hâlâ çalışıyor
     line.update(0.1);
     expect(events.some((e) => e.durum === 'ir_algiladi' && e.ir === true)).toBe(true);
+    expect(line.getState().stationIrActive).toBe(true);
     expect(line.getState().beltRunning).toBe(true);
 
-    // Kalan 1.4 cm mesafe için 0.5 sn verilse bile tam x = -5.0'da durmalı (aşma yapmamalı)
-    line.update(0.5);
+    // Kalan 3.8 cm için fazla süre verilse bile tam x = -5'te durmalı; küp artık ışının önünde değil
+    line.update(1.0);
     const stoppedState = line.getState();
     expect(stoppedState.products[0].x).toBeCloseTo(LAYOUT_2A4.station.x, 5);
     expect(stoppedState.beltRunning).toBe(false);
-    expect(stoppedState.stationIrActive).toBe(true);
+    expect(stoppedState.stationIrActive).toBe(false);
     expect(events.at(-1)).toMatchObject({
       durum: 'istasyonda_durdu',
       bant: 'durdu',
-      ir: true,
+      ir: false,
       urunId: 1,
       x: -5,
     });
@@ -91,12 +91,8 @@ describe('Aşama 2: Konveyör bant, ürün hareketi ve IR20 algılama mantığı
     eventBus.publish(MQTT_TOPICS.CONVEYOR_CMD, { komut: 'baslat' });
     expect(line.getState().beltRunning).toBe(true);
 
-    // 0.5 sn sonra (+3 cm -> x = -2.0): arka yüz -3.5 olduğu için IR ışınından çıkmış olmalı
-    line.update(0.5);
-    expect(line.getState().stationIrActive).toBe(false);
-
-    // 4.0 sn daha ilerletince bant sonundan bozuk kutusuna düşer
-    line.update(4.0);
+    // 4.5 sn ilerletince bant sonundan bozuk kutusuna düşer
+    line.update(4.5);
     const endState = line.getState();
     expect(endState.products[0].state).toBe('IN_REJECT_BOX');
     expect(events.some((e) => e.durum === 'kutuya_dustu' && e.urunId === 1)).toBe(true);

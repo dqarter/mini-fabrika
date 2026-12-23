@@ -1,7 +1,6 @@
 import {
   ARM_CONFIG,
   LAYOUT_2A4,
-  MAKET_STYLE,
   MQTT_TOPICS,
   PRODUCT_CONFIG,
 } from '../config.js';
@@ -23,7 +22,7 @@ export function createArmLogic({ eventBus, takePocketProduct }) {
   const pocketCenter = LAYOUT_2A4.pickupPocket.productCenter;
   const dropPoints = LAYOUT_2A4.goodBin.dropPoints;
   const halfCube = PRODUCT_CONFIG.sizeCm * 0.5;
-  const binFloorRestY = MAKET_STYLE.dims.floorThickness + halfCube;
+  const binFloorRestY = LAYOUT_2A4.goodBin.floorTopY + halfCube;
 
   let currentAngles = { ...ARM_CONFIG.homeAnglesDeg };
   let state = 'IDLE'; // 'IDLE' | 'BUSY' | 'FAULT'

@@ -19,7 +19,7 @@ describe('Aşama 0: Maket tabanı ve bölge zeminleri (2A.4)', () => {
     expect(BOARD_CONFIG.depth).toBe(40);
     expect(BOARD_CONFIG.x).toEqual([-35, 35]);
     expect(BOARD_CONFIG.z).toEqual([-20, 20]);
-    expect(BOARD_CONFIG.y).toEqual([-1, 0]);
+    expect(BOARD_CONFIG.y).toEqual([-1.2, 0]);
   });
 
   it('üç bölge zeminini spesifikasyon 2A.4 ile eşleştirir', () => {
@@ -57,57 +57,48 @@ describe('Aşama 0: Spesifikasyon 2A.4 yerleşim tablosu (12 satır birebir)', (
     expect(LAYOUT_2A4.station).toEqual({ x: -5, z: -14 });
   });
 
-  it('4. IR20 (yansımalı, aşağı bakar) ve konsol direğini doğrular', () => {
-    const ir = LAYOUT_2A4.stationIr;
-    expect(ir.x).toBe(-5);
-    expect(ir.z).toBe(-14);
-    expect(ir.y).toBe(9);
-    expect(ir.post.x).toEqual([-1.6, -0.8]);
-    expect(ir.post.z).toEqual([-19.4, -18.6]);
-    expect(ir.post.y).toEqual([0, 10]);
+  it('4. İstasyon IR20 konumunu doğrular', () => {
+    expect(LAYOUT_2A4.stationIr).toEqual({ x: -7.5, z: [-20, -17], y: 4.5 });
   });
 
-  it('5. İtici (krank-kayar) ölçülerini doğrular', () => {
+  it('5. Sarkaç itici ölçülerini doğrular', () => {
     const p = LAYOUT_2A4.pusher;
-    expect(p.x).toEqual([-6, -4]);
-    expect(p.z).toEqual([-19.6, -16.2]);
-    expect(p.y).toEqual([0, 8.5]);
-    expect(p.shaftZ).toBe(-17.3);
-    expect(p.crankCm).toBe(2.8);
-    expect(p.rodCm).toBe(3.5);
-    expect(p.paddleSize).toEqual({ x: 2.6, z: 0.8, y: 2 });
-    expect(p.frontFaceZ).toEqual([-16.2, -10.6]);
+    expect(p.x).toEqual([-6.3, 0.2]);
+    expect(p.z).toEqual([-19.9, -10.6]);
+    expect(p.y).toEqual([0, 19.2]);
+    expect(p.pivot).toEqual({ y: 18.2, z: -13.85 });
+    expect(p.swingDeg).toBe(11.3);
+    expect(p.frontFaceZ).toEqual([-16.5, -10.6]);
   });
 
   it('6. Alma cebi ölçülerini doğrular', () => {
     const pocket = LAYOUT_2A4.pickupPocket;
-    expect(pocket.x).toEqual([-7.2, -2.8]);
-    expect(pocket.z).toEqual([-12, -6.7]);
-    expect(pocket.y).toEqual([2, 3.5]);
-    expect(pocket.platformTopY).toBe(3);
-    expect(pocket.funnelZ).toEqual([-11.7, -10.6]);
-    expect(pocket.backstopZ).toEqual([-7, -6.7]);
+    expect(pocket.x).toEqual([-8, -2]);
+    expect(pocket.z).toEqual([-11.25, -6.4]);
+    expect(pocket.y).toEqual([0, 3.6]);
+    expect(pocket.platformTopY).toBe(2.88);
+    expect(pocket.backstopZ).toBe(-7.3);
     expect(pocket.productCenter).toEqual({ x: -5, z: -8.8 });
   });
 
   it('7. Cep IR20 konumunu doğrular', () => {
-    expect(LAYOUT_2A4.pocketIr).toEqual({ x: -2.2, z: -8.8, y: 3 });
+    expect(LAYOUT_2A4.pocketIr).toMatchObject({ x: -2.5, z: -8.8, y: 3.3 });
   });
 
   it('8. Webcam direk ve kafa koordinatlarını doğrular', () => {
     const cam = LAYOUT_2A4.webcam;
-    expect(cam.x).toEqual([-11, -9]);
-    expect(cam.z).toEqual([-19, -18]);
+    expect(cam.x).toEqual([-12.5, -9.5]);
+    expect(cam.z).toEqual([-20, -17.3]);
     expect(cam.y).toEqual([0, 17.5]);
     expect(cam.headCenter).toEqual({ x: -10, y: 16.5, z: -18.8 });
   });
 
   it('9. Bozuk kutusu ölçülerini doğrular', () => {
     const box = LAYOUT_2A4.rejectBox;
-    expect(box.x).toEqual([15.3, 21.3]);
+    expect(box.x).toEqual([15.5, 21.3]);
     expect(box.z).toEqual([-17.5, -10.5]);
     expect(box.y).toEqual([0, 3.5]);
-    expect(box.lowWestWallHeight).toBe(1.5);
+    expect(box.rampTopY).toBe(2.7);
   });
 
   it('10. Robot kol tabanı (EEZYbotARM MK2) ve erişim mesafelerini doğrular', () => {
@@ -145,8 +136,8 @@ describe('Aşama 0: Spesifikasyon 2A.4 yerleşim tablosu (12 satır birebir)', (
   it('12. Kontrol odası ve kapı aralığını doğrular', () => {
     const room = LAYOUT_2A4.controlRoom;
     expect(room.x).toEqual([23, 34.5]);
-    expect(room.z).toEqual([-19, 19]);
-    expect(room.y).toEqual([0, 6.4]);
+    expect(room.z).toEqual([-4.6, 17]);
+    expect(room.y).toEqual([0, 6.5]);
     expect(room.westDoorZ).toEqual([8, 12]);
   });
 });

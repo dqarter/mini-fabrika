@@ -1,9 +1,9 @@
 import { SCENE_CONFIG } from '../config.js';
 
 /**
- * Kamera hazır görünüm seçici çubuğu (Perspektif / Üstten / Önden / Yandan).
+ * Kamera hazır görünüm seçici çubuğu ve kontrol odası kapağı düğmesi.
  */
-export function createCameraBar(container, onSelectPreset) {
+export function createCameraBar(container, onSelectPreset, onToggleLid) {
   const bar = document.createElement('div');
   bar.id = 'camera-bar';
 
@@ -27,6 +27,22 @@ export function createCameraBar(container, onSelectPreset) {
     buttons.set(key, btn);
     bar.appendChild(btn);
   }
+
+  const lidButton = document.createElement('button');
+  lidButton.type = 'button';
+  lidButton.id = 'btn-room-lid';
+  let lidOpen = false;
+  const showLid = () => {
+    lidButton.textContent = lidOpen ? 'Oda kapağını kapat' : 'Oda kapağını aç';
+    lidButton.setAttribute('aria-pressed', String(lidOpen));
+  };
+  lidButton.addEventListener('click', () => {
+    lidOpen = !lidOpen;
+    showLid();
+    onToggleLid(lidOpen);
+  });
+  showLid();
+  bar.appendChild(lidButton);
 
   setActiveButton('perspective');
   container.appendChild(bar);
