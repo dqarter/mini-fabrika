@@ -1,4 +1,4 @@
-import { TIMING_CONFIG } from './config.js';
+import { MQTT_TOPICS, TIMING_CONFIG } from './config.js';
 import { createArmLogic } from './core/armLogic.js';
 import { createDataStore } from './core/dataStore.js';
 import { createEventBus } from './core/eventBus.js';
@@ -7,6 +7,9 @@ import { createRoomLogic } from './core/roomLogic.js';
 import { createPcCoordinator } from './mock/index.js';
 import { createScenarioRunner } from './mock/scenarios.js';
 import { createMockYolo } from './mock/yolo.js';
+import { startBackgroundTicker } from './net/backgroundTicker.js';
+import { connectBroker } from './net/client.js';
+import { createMqttBridge } from './net/mqttBridge.js';
 import { loadMaketModel } from './scene/maketModel.js';
 import { createWorld } from './scene/world.js';
 import { createBuzzerAudio } from './ui/buzzerAudio.js';
@@ -33,6 +36,10 @@ async function start() {
     armLogic,
     roomLogic,
   });
+  createMqttBridge({ eventBus, client: connectBroker() });
+  // Aracıda önceki oturumdan kalan durumların yerine başlangıç durumu geçsin
+  eventBus.publish(MQTT_TOPICS.CONVEYOR_CMD, { komut: 'sifirla' });
+  roomLogic.clearAlarm();
   const buzzerAudio = createBuzzerAudio();
   const world = createWorld(appContainer, model);
 
@@ -56,9 +63,7 @@ async function start() {
   const { parts } = world.factory;
   let lastTimeMs = performance.now();
 
-  function animate(nowMs) {
-    requestAnimationFrame(animate);
-
+  function stepSimulation(nowMs) {
     const rawDtSec = Math.min(
       (nowMs - lastTimeMs) * 0.001,
       TIMING_CONFIG.maxFrameDeltaSec,
@@ -71,6 +76,16 @@ async function start() {
     lineLogic.update(scaledDt);
     armLogic.update(scaledDt);
     roomLogic.update(scaledDt);
+    return { rawDtSec, scaledDt };
+  }
+
+  // Durum sayfası öndeyken ikizin sekmesi arkada kalabilir; simülasyon ve yayın sürmeli
+  const backgroundTicker = startBackgroundTicker(stepSimulation);
+
+  function animate(nowMs) {
+    requestAnimationFrame(animate);
+    backgroundTicker.markFrame(nowMs);
+    const { rawDtSec, scaledDt } = stepSimulation(nowMs);
 
     const lineState = lineLogic.getState();
     const armState = armLogic.getState();

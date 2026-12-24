@@ -6,11 +6,13 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "broker": "node tools/broker.mjs",
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run"
   },
   "dependencies": {
+    "mqtt": "^5.18.1",
     "three": "^0.170.0"
   },
   "devDependencies": {

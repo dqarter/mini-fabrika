@@ -10,7 +10,7 @@ Ayrıntılar: kapsam `fabrika_maketi_proje.md` Bölüm 2A, alışveriş `parca_l
 
 | Konu | Durum |
 |---|---|
-| 3D simülasyon (dijital ikiz) | **Yeniden kapsamda (10 Aralık, hoca onayı; raporda istendi).** Gerçek maketi MQTT ile canlı yansıtacak, bağlantı yokken çevrimdışı simülasyon. 2026-12-24: sahne gerçek modele geçti (basılan parçaların STL'leri, `dijital-ikiz/public/models/maket.glb`, `tools/build_model.mjs` üretir), 44 test geçiyor; canlı MQTT henüz yok. Hocanın verdiği hazır 6 eksenli kol (3 MG995 + 3 SG90) denendi ve seçilmedi (10 Aralık): seri yapı, servo miline binen tek taraflı eklemler, montajı bozuk kıskaç, bir SG90 arızalı. EEZYbotARM MK2 ile devam; hazır kolun servoları yedek |
+| 3D simülasyon (dijital ikiz) | **Yeniden kapsamda (10 Aralık, hoca onayı; raporda istendi).** Gerçek maketi MQTT ile canlı yansıtacak, bağlantı yokken çevrimdışı simülasyon. 2026-12-24: sahne gerçek modele geçti (basılan parçaların STL'leri, `dijital-ikiz/public/models/maket.glb`, `tools/build_model.mjs` üretir), 66 test geçiyor. 2026-12-24: ikiz mesajlarını Mosquitto'ya yayınlıyor, `dijital-ikiz/durum.html` bunları gösteriyor (yalnız izleme; Flask, giriş, SQLite ve gerçek maketten ikize veri henüz yok). Hocanın verdiği hazır 6 eksenli kol (3 MG995 + 3 SG90) denendi ve seçilmedi (10 Aralık): seri yapı, servo miline binen tek taraflı eklemler, montajı bozuk kıskaç, bir SG90 arızalı. EEZYbotARM MK2 ile devam; hazır kolun servoları yedek |
 | Fiziksel maket kapsamı | Karar verildi: tek robot kol, tek itici, 3 bölge, **2 ESP32** |
 | Parça siparişi | Robolink sepeti (kullanıcı hesabında) **3.894,00 TL**. Sipariş hoca görüşmesinden sonra, en geç pazartesi |
 | 12 V adaptör | Bulunacak (fişli, 12 V 5 A) |

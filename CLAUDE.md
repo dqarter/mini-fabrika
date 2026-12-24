@@ -40,6 +40,8 @@ npm install        # bağımlılıkları kur
 npm run dev        # geliştirme sunucusu (Vite)
 npm run build      # üretim derlemesi
 npm test           # testler
+npm --prefix dijital-ikiz run broker   # Mosquitto (WebSocket 9001, yalnız bu bilgisayar)
+npm --prefix dijital-ikiz run dev      # dijital ikiz: /  durum sayfası: /durum.html
 py cad/servo_test.py   # 3D baskı parçası üret (önce: py -m pip install --user -r cad/requirements.txt)
 py vision/capture.py   # YOLOv8 veri seti: çekim, sonra autolabel.py, train.py, detect.py (bkz. vision/README.md)
 ```

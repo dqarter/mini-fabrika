@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fabrika Maketi — Durum</title>
+  <style>
+    [hidden] { display: none !important; }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: #dfe3e4;
+      color: #15191b;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.4;
+    }
+
+    main {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    h1 { font-size: 1.4rem; margin: 4px 0 0; }
+    h2 { font-size: 1rem; margin: 0 0 8px; }
+
+    .panel {
+      background: #f7f8f8;
+      border: 1px solid #b9c0c2;
+      border-radius: 4px;
+      padding: 12px 14px;
+      min-width: 0;
+    }
+
+    /* Bağlantı durumu: renk + metin birlikte */
+    .conn-line {
+      margin: 0 0 6px;
+      padding-left: 10px;
+      border-left: 6px solid #6b7275;
+      font-size: 1.3rem;
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+    .conn-line.ok   { border-left-color: #1d6b34; color: #1d6b34; }
+    .conn-line.warn { border-left-color: #8a5a00; color: #6e4700; }
+    .conn-line.bad  { border-left-color: #a31919; color: #a31919; }
+
+    .meta { margin: 0; color: #3e474a; }
+    .meta p { margin: 2px 0; }
+
+    .alarm {
+      background: #a31919;
+      color: #fff;
+      border-radius: 4px;
+      padding: 12px 14px;
+      font-size: 1.2rem;
+      font-weight: 700;
+    }
+    .alarm p { margin: 0; }
+
+    .groups {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+      gap: 12px;
+    }
+
+    .group h2::after { content: ""; }
+    .group.stale h2::after { content: " (eski veri)"; font-weight: 400; color: #5d6669; }
+    .group.stale .value { color: #7a8285; }
+
+    dl { margin: 0; }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      padding: 5px 0;
+      border-bottom: 1px solid #e1e5e6;
+    }
+    .row:last-child { border-bottom: 0; }
+    dt { color: #3e474a; flex: none; }
+    dd { margin: 0; text-align: right; min-width: 0; overflow-wrap: anywhere; }
+
+    .value.ok   { color: #1d6b34; font-weight: 700; }
+    .value.warn { color: #6e4700; font-weight: 700; }
+    .value.bad  { color: #a31919; font-weight: 700; }
+
+    .msgs {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      min-width: 0;
+    }
+    .msgs li {
+      padding: 6px 0;
+      border-bottom: 1px solid #e1e5e6;
+      min-width: 0;
+    }
+    .msgs li:last-child { border-bottom: 0; }
+    .msg-head {
+      display: flex;
+      gap: 8px;
+      min-width: 0;
+    }
+    .msg-time { flex: none; color: #3e474a; }
+    .msg-topic {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 600;
+    }
+    .msg-payload {
+      display: block;
+      margin-top: 2px;
+      padding: 2px 6px;
+      background: #eceff0;
+      border-radius: 3px;
+      font-family: ui-monospace, Consolas, "Courier New", monospace;
+      font-size: 0.85rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .empty { margin: 0; color: #5d6669; }
+  </style>
+</head>
+<body>
+  <main id="app">
+    <header>
+      <h1>Fabrika Maketi — Durum</h1>
+    </header>
+
+    <section class="panel" aria-label="Bağlantı">
+      <p class="conn-line" data-field="conn-text">—</p>
+      <div class="meta">
+        <p data-field="last-seen">Son mesaj: —</p>
+        <p data-field="count">Toplam mesaj: —</p>
+      </div>
+    </section>
+
+    <section class="alarm" data-field="alarm" hidden>
+      <p data-field="alarm-text">Alarm</p>
+    </section>
+
+    <div class="groups">
+      <section class="panel group" data-group="belt">
+        <h2>Bant</h2>
+        <dl>
+          <div class="row"><dt>Durum</dt><dd class="value" data-field="belt-state">—</dd></div>
+          <div class="row"><dt>Hız</dt><dd class="value" data-field="belt-speed">—</dd></div>
+          <div class="row"><dt>Son olay</dt><dd class="value" data-field="belt-event">—</dd></div>
+        </dl>
+      </section>
+
+      <section class="panel group" data-group="pocket">
+        <h2>Alma cebi</h2>
+        <dl>
+          <div class="row"><dt>Durum</dt><dd class="value" data-field="pocket-state">—</dd></div>
+        </dl>
+      </section>
+
+      <section class="panel group" data-group="arm">
+        <h2>Robot kol</h2>
+        <dl>
+          <div class="row"><dt>Durum</dt><dd class="value" data-field="arm-state">—</dd></div>
+          <div class="row"><dt>Ayrıntı</dt><dd class="value" data-field="arm-detail">—</dd></div>
+        </dl>
+      </section>
+
+      <section class="panel group" data-group="decision">
+        <h2>Son denetim</h2>
+        <dl>
+          <div class="row"><dt>Sonuç</dt><dd class="value" data-field="decision-result">—</dd></div>
+          <div class="row"><dt>Güven</dt><dd class="value" data-field="decision-confidence">—</dd></div>
+          <div class="row"><dt>Ürün no</dt><dd class="value" data-field="decision-product">—</dd></div>
+        </dl>
+      </section>
+
+      <section class="panel group" data-group="room">
+        <h2>Oda</h2>
+        <dl>
+          <div class="row"><dt>Sıcaklık</dt><dd class="value" data-field="room-temp">—</dd></div>
+          <div class="row"><dt>Nem</dt><dd class="value" data-field="room-humidity">—</dd></div>
+          <div class="row"><dt>Fan</dt><dd class="value" data-field="room-fan">—</dd></div>
+          <div class="row"><dt>Kapı</dt><dd class="value" data-field="room-door">—</dd></div>
+          <div class="row"><dt>Titreşim</dt><dd class="value" data-field="room-vibration">—</dd></div>
+        </dl>
+      </section>
+
+      <section class="panel group" data-group="energy">
+        <h2>Enerji</h2>
+        <dl>
+          <div class="row"><dt>Gerilim</dt><dd class="value" data-field="energy-voltage">—</dd></div>
+          <div class="row"><dt>Akım</dt><dd class="value" data-field="energy-current">—</dd></div>
+          <div class="row"><dt>Güç</dt><dd class="value" data-field="energy-power">—</dd></div>
+        </dl>
+      </section>
+    </div>
+
+    <section class="panel" aria-labelledby="msgs-title">
+      <h2 id="msgs-title">Son mesajlar</h2>
+      <ol class="msgs" data-field="messages"></ol>
+      <p class="empty" data-field="messages-empty">Henüz mesaj yok</p>
+    </section>
+  </main>
+
+  <script type="module" src="/src/status/main.js"></script>
+</body>
+</html>

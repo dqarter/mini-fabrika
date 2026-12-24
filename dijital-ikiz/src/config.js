@@ -398,3 +398,23 @@ export const MQTT_TOPICS = Object.freeze({
   ENERGY_CMD: 'fabrika/enerji/komut',
   FIRE_ALARM: 'fabrika/yangin/alarm',
 });
+
+// Mosquitto bağlantısı: tarayıcı yalnızca WebSocket ile konuşabilir (mosquitto.conf ile aynı port)
+export const MQTT_CONFIG = Object.freeze({
+  url: 'ws://127.0.0.1:9001',
+  reconnectPeriodMs: 2000,
+  connectTimeoutMs: 4000,
+});
+
+// Durum sayfası (durum.html): ikiz saniyede bir ölçüm yollar, bu süre sessiz kalırsa kopuk sayılır
+export const STATUS_CONFIG = Object.freeze({
+  twinTimeoutMs: 5000,
+  maxMessages: 12,
+  renderIntervalMs: 250,
+});
+
+// Sekme arkadayken tarayıcı çizimi durdurur; bu kadar süre kare çizilmezse simülasyon arka planda sürer
+export const BACKGROUND_CONFIG = Object.freeze({
+  tickMs: 50,
+  frameTimeoutMs: 400,
+});
