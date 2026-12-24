@@ -116,20 +116,19 @@ def pusher_post():
         profile_y([(x0, 5), (x0, 45), (fx0 + 4, 5)], fy1 - 4, fy1)
     part = union([body, foot, rib])
     sl = FIT["servo_slot"] / 2
-    groove_w, groove_d = MICRO_SERVO["cable_groove"]
-    exit_y, exit_z = MICRO_SERVO["cable_exit"]
+    notch = MICRO_SERVO["cable_notch"] / 2
+    strap_w, strap_d = MICRO_SERVO["strap"]
     cuts = [
         box(ear - E, bottom + 0.4, by0 - sl, by1 + sl, pz - W / 2 - sl, pz + W / 2 + sl),
-        # kablo boşluğu: gövdenin mil olmayan ucu, tabana yakın
-        box(bottom - 7, bottom + 0.4, by0 - 6, by0 + 1, pz - exit_z / 2, pz + exit_z / 2),
-        # arka duvarda kablo ve fiş çıkışı
-        box(bottom, x1 + E, by0 - 6, by0 - 6 + exit_y, pz - exit_z / 2, pz + exit_z / 2),
-        # servo itilirken kablonun indiği oluk (yuva ağzından boşluğa)
-        box(ear - E, bottom - 7 + E, by0 - sl - groove_d, by0, pz - groove_w / 2, pz + groove_w / 2),
+        # kablo yarığı: mil tarafında, önden ve serbest uçtan açık; servo kablosuyla birlikte düz girer
+        box(ear - E, bottom + 0.4, by1, blk_y1 + E, pz - notch, pz + notch),
     ]
     pitch = MICRO_SERVO["ear_hole_pitch"]
-    for y in (bc - pitch / 2, bc + pitch / 2):
-        cuts.append(cyl_x(y, pz, ear - E, ear + 8, MICRO_SERVO["screw_pilot"]))
+    # Dikme tarafındaki kulak vidayla, mil tarafındaki (yarığın üstündeki) kulak kablo bağıyla tutulur.
+    cuts.append(cyl_x(bc - pitch / 2, pz, ear - E, ear + 8, MICRO_SERVO["screw_pilot"]))
+    strap_y = bc + pitch / 2
+    for z0, z1 in ((pz - 10 - E, pz - 10 + strap_d), (top - strap_d, top + E)):
+        cuts.append(box(x0 - E, x1 + E, strap_y - strap_w / 2, strap_y + strap_w / 2, z0, z1))
     for x, y in ((fx0 + 6, fy0 + 6), (fx0 + 6, fy1 - 6), (x0 - 6, fy1 - 6)):
         cuts.append(cyl(x, y, -E, 5 + E, FIT["wood_screw"]))
     return part - union(cuts)

@@ -88,9 +88,9 @@ MICRO_SERVO.update({
     "shaft_from_end": 5.9,         # çıkış mili merkezi, gövdenin yakın ucundan
     "horn_top": 32.0,              # gövde tabanından takılı kornanın üst yüzüne
     "screw_pilot": 2.0,            # servonun kendi küçük vidası (basılınca ~1.75)
-    # Kablo, milden uzak kısa kenardan çıkar. Servo itilirken oluktan iner, sonra arka açıklıktan geçer.
-    "cable_groove": (5.0, 1.5),    # oluk genişliği (Z), derinliği (Y); kablo yaklaşık 4 x 1,2
-    "cable_exit": (10.0, 8.5),     # arka açıklık (Y, Z); fiş yaklaşık 7,6 x 2,6 düz geçer
+    # Kablo mil tarafındaki kısa kenardan çıkar (elde görüldü, 2026-12-24). Direğin serbest ucu orada açıktır.
+    "cable_notch": 6.0,            # yarık genişliği (Z); kablo yaklaşık 4 mm
+    "strap": (4.4, 1.0),           # mil tarafındaki kulağı tutan kablo bağının yeri: genişlik (Y), derinlik (Z)
 })
 # Tek kollu plastik korna (servo kutusundan çıkan). Kola gömülür, servonun mil vidası kolun içinden geçer.
 HORN = {

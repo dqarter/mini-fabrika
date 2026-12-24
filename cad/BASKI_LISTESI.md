@@ -59,7 +59,7 @@ Klasör yoksa: `py cad/station.py`. Hepsi desteksiz; çizim kuralları `cad/READ
 |---|---|---|---|---|
 | itici_kol.stl | 1 | 160 x 20 x 33 | dosyadaki gibi | **önce bu**: korna cebi tablada, kürek yukarı. Korna cebe oturuyor mu bak |
 | itici_yuva_deneme.stl | 1 | 23 x 43 x 18 | dosyadaki gibi | direkten önce: servo ve kablosu yuvaya giriyor mu bak |
-| itici_direk.stl | 1 | 192 x 74 x 42 | dosyadaki gibi | yan yatık; servo yuvası yukarı bakar. 24 Aralık: kablo oluğu ve arka çıkış eklendi, eski STL basılmaz |
+| itici_direk.stl | 1 | 192 x 74 x 42 | dosyadaki gibi | yan yatık; servo yuvası yukarı bakar. 24 Aralık: mil tarafına ucu açık kablo yarığı eklendi, eski STL basılmaz. O taraftaki kulak kablo bağıyla tutulur |
 | ir_ayak.stl | 1 | 32 x 30 x 42 | dosyadaki gibi | |
 | alma_cebi.stl | 1 | 114 x 61 x 36 | dosyadaki gibi | IR kartı doğudaki yatağa kablo bağıyla bağlanır |
 | saglam_haznesi.stl | 1 | 134 x 95 x 50 | dosyadaki gibi | |
