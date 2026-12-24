@@ -116,10 +116,16 @@ def pusher_post():
         profile_y([(x0, 5), (x0, 45), (fx0 + 4, 5)], fy1 - 4, fy1)
     part = union([body, foot, rib])
     sl = FIT["servo_slot"] / 2
+    groove_w, groove_d = MICRO_SERVO["cable_groove"]
+    exit_y, exit_z = MICRO_SERVO["cable_exit"]
     cuts = [
         box(ear - E, bottom + 0.4, by0 - sl, by1 + sl, pz - W / 2 - sl, pz + W / 2 + sl),
-        # kablo çıkışı: gövdenin mil olmayan ucu, tabana yakın
-        box(bottom - 7, bottom + 0.4, by0 - 6, by0 + 1, pz - 3.5, pz + 3.5),
+        # kablo boşluğu: gövdenin mil olmayan ucu, tabana yakın
+        box(bottom - 7, bottom + 0.4, by0 - 6, by0 + 1, pz - exit_z / 2, pz + exit_z / 2),
+        # arka duvarda kablo ve fiş çıkışı
+        box(bottom, x1 + E, by0 - 6, by0 - 6 + exit_y, pz - exit_z / 2, pz + exit_z / 2),
+        # servo itilirken kablonun indiği oluk (yuva ağzından boşluğa)
+        box(ear - E, bottom - 7 + E, by0 - sl - groove_d, by0, pz - groove_w / 2, pz + groove_w / 2),
     ]
     pitch = MICRO_SERVO["ear_hole_pitch"]
     for y in (bc - pitch / 2, bc + pitch / 2):
@@ -127,6 +133,13 @@ def pusher_post():
     for x, y in ((fx0 + 6, fy0 + 6), (fx0 + 6, fy1 - 6), (x0 - 6, fy1 - 6)):
         cuts.append(cyl(x, y, -E, 5 + E, FIT["wood_screw"]))
     return part - union(cuts)
+
+
+def pusher_head_test():
+    """Deneme parçası: direğin yalnız servo yuvası. Servo ve kablo geçişi uzun baskıdan önce denenir."""
+    pz = PUSHER["pivot_z"]
+    head = pusher_post() ^ box(-60, 60, -28, 40, pz - 13, pz + 20)
+    return max(head.decompose(), key=lambda m: m.volume())
 
 
 def pusher_lever():
@@ -313,6 +326,7 @@ def camera_mast():
 PARTS = {
     # ad: (üretici, baskı yönü dönüşü)
     "itici_direk": (pusher_post, (0, 90, 0)),        # servo yuvası yukarı, arka yüz tablada
+    "itici_yuva_deneme": (pusher_head_test, (0, 90, 0)),
     "itici_kol": (pusher_lever, (0, 90, 0)),         # korna cebi tablada, kürek yukarı
     "ir_ayak": (station_ir_stand, None),
     "alma_cebi": (pocket, None),
