@@ -49,6 +49,8 @@ def main():
     cap.set(cv2.CAP_PROP_FRAME_HEIGHT, C.FRAME_H)
     if not cap.isOpened():
         raise SystemExit(f"Kamera açılamadı (indeks {a.camera}). --camera 1 deneyin.")
+    C.CAMERA_FILE.parent.mkdir(parents=True, exist_ok=True)
+    C.CAMERA_FILE.write_text(str(a.camera), encoding="utf-8")   # detect.py ve sunucu aynı kamerayı açsın
     last_cls, auto, last_t = "ok", False, 0.0
     n = counts()
     while True:

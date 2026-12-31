@@ -1,8 +1,17 @@
 # Görüntü denetimi (YOLOv8)
 
-Bant üstündeki küpü kamera noktasında görüp **OK / HATALI** kararı verir. Karar yükü `fabrika/konveyor/karar` konusundakiyle aynıdır (`{"sonuc", "guven", "urun_id"}`). MQTT bağlantısı sunucu aşamasında eklenecek.
+Bant üstündeki küpü kamera noktasında görüp **OK / HATALI** kararı verir. Karar yükü `fabrika/konveyor/karar` konusundakiyle aynıdır (`{"sonuc", "guven", "urun_id"}`). Sunucuda bu işi `server/kamera.py` yapar.
 
 Ayarlar `config.py` içindedir: kamera, ilgi alanı (ROI), eşikler, eğitim parametreleri.
+
+## Bugün hızlı yol
+
+1. Bir kez: `yolov8n.pt` dosyasını `vision/` klasörüne koy (kaynak: `py vision/hizli_egitim.py` yazar). İndirmeden de olur: 5. adımda `--base yolov8n.yaml --epochs 40` ekle (sıfırdan eğitim, daha zayıf olabilir). Sunucu kapalı olsun, kamerayı tek program açabilir.
+2. `py vision/capture.py --camera 1` (0 dahili kamera olabilir; numara sonraki betikler ve sunucu için hatırlanır). Webcam direkte, küp istasyonda, ışık sabit.
+3. Küp yokken `b`, 3 kez. Sağlam küpü koy, elini çek, `o`; küpü biraz kaydır/çevir, yine `o`: **60 kare**.
+4. `b` ile 2 arka plan daha, sonra hatalı küple aynısı `h` ile: **60 kare**. `q` ile çık.
+5. `py vision/hizli_egitim.py`: etiketler, eğitir, rapor yazar, modeli kurar. Kareleri `vision/data/review/` içinde gözden geçir.
+6. `py vision/detect.py` ile dene, sonra sunucuyu aç. "MODEL KURULMADI" derse daha çok fotoğraf çekip 5'i yinele.
 
 ## Kurulum
 
@@ -31,7 +40,7 @@ py vision/capture.py
 
 Hedef: **her sınıftan 150-200 kare.** Küpü yeşil çerçevenin farklı yerlerine koy, döndür, farklı yüzlerini göster. Her 50 karede bir `b` ile arka planı yenile. Elin kadrajda kalmasın; otomatik çekimde elini çekip bekle.
 
-Kamera görünmüyorsa: `py vision/capture.py --camera 1`.
+Kamera görünmüyorsa: `py vision/capture.py --camera 1`. Numara `data/kamera.txt` dosyasında hatırlanır; `FABRIKA_KAMERA` ortam değişkeni bunu geçersiz kılar.
 
 ## 2. Otomatik etiketleme
 
@@ -42,6 +51,8 @@ py vision/autolabel.py
 Her kareyi en yakın arka planla karşılaştırıp küpün kutusunu bulur. Elle kutu çizilmez. Sonra `vision/data/review/` klasörüne hızlıca bak: kutu küpü sarmıyorsa o kareyi `vision/data/raw/` içinden sil ve betiği yeniden çalıştır. Atlanan kareler nedenleriyle listelenir.
 
 ## 3. Eğitim
+
+Başlangıç ağırlığı `vision/yolov8n.pt` yerelde olmalıdır; betikler kendiliğinden indirmez.
 
 ```powershell
 py vision/train.py

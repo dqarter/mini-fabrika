@@ -23,7 +23,8 @@ def to_dets(result):
     out = []
     for b in result.boxes:
         x0, y0, x1, y1 = b.xyxy[0].tolist()
-        out.append(Det(C.CLASSES[int(b.cls)], float(b.conf), (x0 + x1) / 2 / w, (y0 + y1) / 2 / h))
+        out.append(Det(C.CLASSES[int(b.cls)], float(b.conf), (x0 + x1) / 2 / w, (y0 + y1) / 2 / h,
+                       (x0 / w, y0 / h, x1 / w, y1 / h)))
     return out
 
 
@@ -33,6 +34,8 @@ def draw(img, dets, sonuc):
     cv2.rectangle(img, (int(x0 * w), int(y0 * h)), (int(x1 * w), int(y1 * h)), (0, 200, 0), 1)
     for r in dets:
         color = (0, 200, 0) if r.cls == "ok" else (0, 0, 255)
+        if r.box:
+            cv2.rectangle(img, (int(r.box[0] * w), int(r.box[1] * h)), (int(r.box[2] * w), int(r.box[3] * h)), color, 2)
         cv2.circle(img, (int(r.cx * w), int(r.cy * h)), 6, color, -1)
         cv2.putText(img, f"{r.cls} {r.conf:.2f}", (int(r.cx * w) + 8, int(r.cy * h)),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.6, color, 2)

@@ -16,6 +16,7 @@ class Det:
     conf: float
     cx: float         # kutu merkezi, görüntüye oranla 0-1
     cy: float
+    box: tuple | None = None   # x0, y0, x1, y1 (0-1), yalnız çizim için
 
 
 def in_roi(d: Det) -> bool:
