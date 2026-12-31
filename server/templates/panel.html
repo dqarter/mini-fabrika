@@ -1,0 +1,190 @@
+{% set ikonlar = url_for('static', filename='ikonlar.svg') %}
+{% macro ikon(ad) %}<svg class="ikon" aria-hidden="true"><use href="{{ ikonlar }}#{{ ad }}"/></svg>{% endmacro %}
+{% macro menu(adres, ik, uzun, kisa) %}<a href="#{{ adres }}"><span class="kare">{{ ikon(ik) }}</span><span class="uzun">{{ uzun }}</span><span class="kisa">{{ kisa }}</span></a>{% endmacro %}
+{% macro ist(etiket, alan, ik, birim='', kart='') %}<div class="kart ist"{% if kart %} data-kart="{{ kart }}"{% endif %}><div><div class="et">{{ etiket }}</div><div class="say deger"><span data-d="{{ alan }}">—</span>{% if birim %}<span class="birim">{{ birim }}</span>{% endif %}</div>{% if kart %}<div class="kart-not" hidden></div>{% endif %}</div><span class="kare">{{ ikon(ik) }}</span></div>{% endmacro %}
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Akıllı Fabrika</title>
+<link rel="icon" href="{{ url_for('static', filename='simge.svg') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='panel.css') }}">
+</head>
+<body data-ikonlar="{{ ikonlar }}">
+<a class="atla" href="#icerik" id="atla">İçeriğe geç</a>
+<div class="duzen">
+<aside class="yan">
+  <div class="marka"><span class="kare">{{ ikon('marka') }}</span>Akıllı Fabrika</div>
+  <hr>
+  <nav class="menu" aria-label="Sayfalar">
+    {{ menu('genel','genel','Genel durum','Genel') }}
+    {{ menu('kontrol','kontrol','Kontrol','Kontrol') }}
+    {{ menu('kamera','kamera','Kamera','Kamera') }}
+    {{ menu('enerji','enerji','Enerji','Enerji') }}
+    {{ menu('ortam','ortam','Ortam ve deprem','Ortam') }}
+    {{ menu('olaylar','olay','Olay günlüğü','Olaylar') }}
+  </nav>
+  <div class="kullanici"><b data-ben="ad">—</b><small data-ben="rol">—</small><button class="dugme kucuk" data-cikis>{{ ikon('cikis') }}Çıkış yap</button></div>
+</aside>
+
+<div class="ana">
+<div id="seritler">
+  <div class="serit sim" id="s-sim" hidden>SİMÜLASYON: Veriler gerçek maketten gelmiyor</div>
+  <div class="serit alarm" id="s-alarm" role="alert" hidden>{{ ikon('alarm') }}<span><span id="alarm-ad"></span> <small id="alarm-ayrinti"></small></span><button class="dugme" data-alarm="normal">Alarmı kaldır</button></div>
+  <div class="serit kopuk" id="s-kopuk" role="status" hidden>Bağlantı koptu, yeniden deneniyor</div>
+</div>
+<div class="icerik">
+<header class="ust">
+  <div><p>Akıllı Fabrika / <span id="yol">Genel durum</span></p><h1 id="baslik" tabindex="-1">Genel durum</h1></div>
+  <div class="rozetler" aria-label="Bağlantılar">
+    <div class="rozet" data-rozet="mqtt"><i></i><b>MQTT</b><span>—</span></div>
+    <div class="rozet" data-rozet="hat"><i></i><b>ESP32 #1 Hat</b><span>—</span></div>
+    <div class="rozet" data-rozet="oda"><i></i><b>ESP32 #2 Oda</b><span>—</span></div>
+  </div>
+  <button class="mobil-cikis kare" data-cikis aria-label="Çıkış yap">{{ ikon('cikis') }}</button>
+</header>
+<main id="icerik">
+
+<section data-sayfa="genel" data-ad="Genel durum">
+  <div class="izgara i4">
+    {{ ist('Toplam ürün','toplam','kutu') }}
+    {{ ist('Sağlam ürün','ok','tamam') }}
+    {{ ist('Hatalı oranı','hatali_oran','hata') }}
+    {{ ist('Depodaki ürün','depoda','depo') }}
+  </div>
+  <div class="izgara satir2">
+    <div class="kart karsilama">
+      <svg class="sus" viewBox="0 0 300 210" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="sa" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c3dcff"/><stop offset=".5" stop-color="#5b7cff"/><stop offset="1" stop-color="#3126b8"/></linearGradient>
+          <radialGradient id="sb"><stop stop-color="#7f8dff" stop-opacity=".65"/><stop offset="1" stop-color="#4048ff" stop-opacity="0"/></radialGradient>
+        </defs>
+        <ellipse cx="175" cy="100" rx="150" ry="105" fill="url(#sb)"/>
+        <g stroke="url(#sa)" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M222 168V140" stroke-width="30"/><path d="M190 175h66" stroke-width="13"/>
+          <path d="M222 132 184 58" stroke-width="19"/><path d="M184 58 104 78" stroke-width="14"/>
+          <path d="M104 78v22M104 100l-14 9v17M104 100l14 9v17" stroke-width="6"/>
+        </g>
+        <g fill="#0a1450" stroke="#cfe2ff" stroke-width="3"><circle cx="222" cy="132" r="13"/><circle cx="184" cy="58" r="11"/><circle cx="104" cy="78" r="8"/></g>
+        <path d="M93 121h22v22H93z" fill="#eaf3ff"/><path d="M93 121h22v22" stroke="#7fb4ff" stroke-width="2"/>
+        <path d="M30 156h128" stroke="#7da8ff" stroke-width="3" stroke-linecap="round"/><path d="M36 165h.1M58 165h.1M80 165h.1M102 165h.1M124 165h.1M146 165h.1" stroke="#7da8ff" stroke-width="9" stroke-linecap="round"/>
+      </svg>
+      <div class="soz" aria-live="polite"><p>Hattın durumu</p><h2 id="hat-baslik">Bağlanıyor</h2><p class="alt" id="hat-alt">Sunucudan ilk durum bekleniyor.</p></div>
+      <ol class="akis" id="akis" aria-label="Üretim adımları">
+        <li data-adim="bant"><span class="kare">{{ ikon('bant') }}</span>Bant</li>
+        <li data-adim="kamera"><span class="kare">{{ ikon('kamera') }}</span>Kamera</li>
+        <li data-adim="itici"><span class="kare">{{ ikon('itici') }}</span>İtici</li>
+        <li data-adim="cep"><span class="kare">{{ ikon('cep') }}</span>Cep</li>
+        <li data-adim="kol"><span class="kare">{{ ikon('kol') }}</span>Kol</li>
+        <li data-adim="hazne"><span class="kare">{{ ikon('depo') }}</span>Hazne</li>
+      </ol>
+    </div>
+    <div class="kart gosterge">
+      <h2>Başarı oranı</h2><p class="alt">Sağlam ürün payı</p>
+      <svg class="yay" viewBox="0 0 200 112" aria-hidden="true"><defs><linearGradient id="g1"><stop stop-color="#0a3fae"/><stop offset="1" stop-color="#2f9bff"/></linearGradient></defs>
+        <path class="iz" d="M20 100a80 80 0 0 1 160 0"/><path class="dolu" id="yay-basari" stroke="url(#g1)" d="M20 100a80 80 0 0 1 160 0"/></svg>
+      <div class="taban"><span>%0</span><div><b data-d="basari">—</b><span data-d="denetlenen">—</span></div><span>%100</span></div>
+    </div>
+    <div class="kart" data-kart="oda">
+      <div class="bas"><div><h2>Oda ve güç</h2><p class="alt">Anlık ölçüm</p></div><div class="kart-not" hidden></div></div>
+      <div class="olcum">
+        <div class="kutular"><div class="kutucuk"><div class="et">Nem</div><b class="deger"><span data-d="nem">—</span></b></div>
+          <div class="kutucuk"><div class="et">Bant motoru gücü</div><b class="deger"><span data-d="guc">—</span><span class="birim">W</span></b></div></div>
+        <div class="halka deger"><svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="g2" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#0c5e62"/><stop offset="1" stop-color="#1fd6a0"/></linearGradient></defs>
+          <g class="yay"><path class="iz" d="M43 157a80 80 0 1 1 114 0"/><path class="dolu" id="yay-sicaklik" stroke="url(#g2)" d="M43 157a80 80 0 1 1 114 0"/></g></svg>
+          <div class="orta">Sıcaklık<b data-d="sicaklik">—</b>°C (0-50)</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="izgara satir3">
+    <div class="kart"><div class="bas"><div><h2>Ölçüm geçmişi</h2><p class="alt">Son 30 dakika</p></div>
+      <div class="secim" id="genel-tip" role="group" aria-label="Ölçüm"><button data-v="sicaklik">Sıcaklık</button><button data-v="nem">Nem</button><button data-v="guc">Güç</button></div></div>
+      <div class="grafik" id="g-genel"></div></div>
+    <div class="kart"><div class="kuyu"><div class="grafik kisa" id="g-uretim"></div></div>
+      <div class="bas" style="margin:0"><div><h2>Saatlik üretim</h2><p class="alt">Son 12 saat ve haznedeki adetler</p></div><div class="lejant"><span><i></i>Sağlam</span><span class="h"><i></i>Hatalı</span></div></div>
+      <div class="hazne" id="hazne"></div></div>
+  </div>
+  <div class="izgara satir4">
+    <div class="kart"><div class="bas"><h2>Son ürünler</h2></div><div class="tablo"><table><thead><tr><th>No</th><th>Giriş</th><th>Sonuç</th><th>Güven</th><th>Göz</th><th>Depolama</th></tr></thead><tbody id="urunler"></tbody></table><p class="yok" id="urun-yok">Henüz ürün kaydı yok.</p></div></div>
+    <div class="kart"><div class="bas"><h2>Olay akışı</h2></div><ol class="olaylar" id="olay-kisa"></ol></div>
+  </div>
+</section>
+
+<section data-sayfa="kontrol" data-ad="Kontrol" hidden>
+  <p class="neden" data-izleyici hidden>{{ ikon('bilgi') }}İzleyici hesabıyla girdiniz. Komut vermek için yönetici hesabı gerekir.</p>
+  <p class="neden" data-alarm-not hidden>{{ ikon('alarm') }}Alarm aktif. Bant başlatma ve kol komutları alarm kaldırılana kadar kapalı.</p>
+  <div class="izgara i2">
+    <div class="kart" data-kart="hat"><div class="bas"><h2>Bant</h2><div class="kart-not" hidden></div></div>
+      <div class="durum-satir"><span>Durum</span><b class="deger" data-d="bant_durum">—</b></div>
+      <div class="dugmeler"><button class="dugme ana-d" data-komut="bant" data-govde='{"komut":"baslat"}' data-alarmda-kapali>{{ ikon('baslat') }}Bandı başlat</button>
+        <button class="dugme" data-komut="bant" data-govde='{"komut":"durdur"}'>{{ ikon('durdur') }}Bandı durdur</button></div>
+      <div class="hiz"><label for="hiz">Motor gücü</label><output id="hiz-yaz" for="hiz">—</output><input type="range" id="hiz" min="0" max="100" step="5" value="0" data-yetki><button class="dugme" id="hiz-uygula" data-yetki>Uygula</button></div>
+    </div>
+    <div class="kart" data-kart="hat"><div class="bas"><h2>Robot kol</h2><div class="kart-not" hidden></div></div>
+      <div class="durum-satir"><span>Durum</span><b class="deger" data-d="kol_durum">—</b></div>
+      <div class="dugmeler"><button class="dugme ana-d" data-komut="kol" data-govde='{"komut":"basla"}' data-alarmda-kapali>{{ ikon('guc') }}Kolu başlat</button>
+        <button class="dugme" data-komut="kol" data-govde='{"komut":"kapat"}' data-alarmda-kapali>{{ ikon('durdur') }}Kolu kapat</button>
+        <button class="dugme" data-komut="kol" data-govde='{"hedef":"hazne"}' data-alarmda-kapali>{{ ikon('depo') }}Hazneye taşı</button>
+        <button class="dugme" data-komut="kol" data-govde='{"hedef":"bekleme"}' data-alarmda-kapali>{{ ikon('kol') }}Beklemeye al</button></div>
+      <p class="ipnot">Alma cebi: <b class="deger" data-d="cep">—</b></p>
+    </div>
+    <div class="kart" data-kart="hat"><div class="bas"><h2>Elle karar</h2><div class="kart-not" hidden></div></div>
+      <div class="durum-satir"><span>İstasyon</span><b class="deger" data-d="istasyon">—</b></div>
+      <div class="dugmeler"><button class="dugme ok" data-komut="karar" data-govde='{"sonuc":"OK"}'>{{ ikon('tamam') }}Sağlam (OK)</button>
+        <button class="dugme kirmizi" data-komut="karar" data-govde='{"sonuc":"HATALI"}'>{{ ikon('hata') }}Hatalı</button></div>
+      <p class="ipnot">Ürün istasyona geldikten sonra 5 saniye içinde karar gelmezse hatalı sayılır.</p>
+    </div>
+    <div class="kart"><div class="bas"><h2>Yangın alarmı</h2></div>
+      <div class="durum-satir"><span>Durum</span><b data-d="alarm">—</b></div>
+      <div class="dugmeler"><button class="dugme kirmizi" data-alarm="aktif">{{ ikon('alarm') }}Alarm ver</button><button class="dugme" data-alarm="normal">Alarmı kaldır</button></div>
+      <p class="ipnot">Alarm verilince bant ve kol durur, sesli uyarı çalar.</p>
+    </div>
+  </div>
+</section>
+
+<section data-sayfa="kamera" data-ad="Kamera" hidden>
+  <div class="izgara kam">
+    <div class="kart" style="padding:12px"><div class="goruntu"><img id="kamera" alt="Denetim istasyonunun canlı kamera görüntüsü" hidden><div class="bos" id="kamera-bos">{{ ikon('kamera') }}<span id="kamera-metin">Kamera bağlı değil</span></div></div></div>
+    <div class="yigin">
+      <div class="kart"><h2>Son karar</h2><div class="karar-buyuk" id="son-karar">—</div><p class="alt" id="son-karar-alt">Henüz karar verilmedi.</p></div>
+      <div class="kart"><h2>Yapay zekâ modeli</h2><p class="alt" id="model">—</p></div>
+      <div class="kart" data-kart="hat"><div class="bas"><h2>Elle karar</h2><div class="kart-not" hidden></div></div>
+        <div class="durum-satir"><span>İstasyon</span><b class="deger" data-d="istasyon">—</b></div>
+        <div class="dugmeler"><button class="dugme ok" data-komut="karar" data-govde='{"sonuc":"OK"}'>{{ ikon('tamam') }}Sağlam</button><button class="dugme kirmizi" data-komut="karar" data-govde='{"sonuc":"HATALI"}'>{{ ikon('hata') }}Hatalı</button></div>
+        <p class="ipnot" data-izleyici hidden>Karar vermek için yönetici hesabı gerekir.</p></div>
+    </div>
+  </div>
+</section>
+
+<section data-sayfa="enerji" data-ad="Enerji" hidden>
+  <div class="izgara i3">{{ ist('Güç','guc','guc','W','oda') }}{{ ist('Akım','akim','enerji','A','oda') }}{{ ist('Gerilim','gerilim','titresim','V','oda') }}</div>
+  <div class="kart"><div class="bas"><div><h2 id="enerji-ad">Güç</h2><p class="alt" id="enerji-ozet">—</p></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><div class="secim" id="enerji-tip" role="group" aria-label="Ölçüm"><button data-v="guc">Güç</button><button data-v="akim">Akım</button><button data-v="gerilim">Gerilim</button></div>
+    <div class="secim" data-sure role="group" aria-label="Süre"><button data-v="10">10 dk</button><button data-v="30">30 dk</button><button data-v="120">2 saat</button></div></div></div>
+    <div class="grafik" id="g-enerji"></div><p class="ipnot">Yalnızca bant motorunun 12 V hattı ölçülür. Kol, kartlar ve kamera bu değere dahil değildir.</p></div>
+</section>
+
+<section data-sayfa="ortam" data-ad="Ortam ve deprem" hidden>
+  <div class="izgara i4">{{ ist('Sıcaklık','sicaklik','ortam','°C','oda') }}{{ ist('Nem','nem','nem','','oda') }}{{ ist('Titreşim','titresim','titresim','g','oda') }}
+    <div class="kart ist"><div><div class="et">Deprem alarmı</div><div class="say" data-d="deprem">—</div></div><span class="kare">{{ ikon('alarm') }}</span></div></div>
+  <div class="kart" style="margin-bottom:var(--bosluk)"><div class="bas"><div><h2>Titreşim</h2><p class="alt">Kontrol odasındaki ivmeölçer</p></div>
+    <div class="secim" data-sure role="group" aria-label="Süre"><button data-v="10">10 dk</button><button data-v="30">30 dk</button><button data-v="120">2 saat</button></div></div><div class="grafik kisa" id="g-titresim"></div></div>
+  <div class="izgara i2"><div class="kart"><div class="bas"><h2>Sıcaklık</h2></div><div class="grafik kisa" id="g-sicaklik"></div></div>
+    <div class="kart"><div class="bas"><h2>Nem</h2></div><div class="grafik kisa" id="g-nem"></div></div></div>
+</section>
+
+<section data-sayfa="olaylar" data-ad="Olay günlüğü" hidden>
+  <div class="kart"><div class="bas"><div><h2>Kayıtlar</h2><p class="alt">En yeni 100 olay</p></div>
+    <div class="secim" id="seviye" role="group" aria-label="Seviye"><button data-v="">Tümü</button><button data-v="bilgi">Bilgi</button><button data-v="uyari">Uyarı</button><button data-v="alarm">Alarm</button></div></div>
+    <ol class="olaylar" id="olay-uzun"></ol></div>
+</section>
+</main>
+</div></div></div>
+
+<dialog id="onay" aria-labelledby="onay-b"><h2 id="onay-b"></h2><p id="onay-m"></p><form method="dialog" class="dugmeler"><button class="dugme" value="hayir" autofocus>Vazgeç</button><button class="dugme kirmizi" value="evet" id="onay-evet"></button></form></dialog>
+<div id="bildirimler" role="status" aria-live="polite"></div>
+<noscript><p class="serit alarm">Panelin çalışması için JavaScript açık olmalı.</p></noscript>
+<script type="module" src="{{ url_for('static', filename='panel.js') }}"></script>
+</body>
+</html>

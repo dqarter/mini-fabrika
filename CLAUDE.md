@@ -44,6 +44,8 @@ npm --prefix dijital-ikiz run broker   # Mosquitto (WebSocket 9001, yalnız bu b
 npm --prefix dijital-ikiz run dev      # dijital ikiz: /  durum sayfası: /durum.html
 py cad/servo_test.py   # 3D baskı parçası üret (önce: py -m pip install --user -r cad/requirements.txt)
 py vision/capture.py   # YOLOv8 veri seti: çekim, sonra autolabel.py, train.py, detect.py (bkz. vision/README.md)
+py server/app.py       # web paneli: http://127.0.0.1:5000 (donanımsız: --sim; ilk kurulum: server/README.md)
+py -m unittest discover -s server/tests   # sunucu testleri
 ```
 
 3D baskı parçaları `cad/` altında Python ile üretilir; ölçüler `cad/params.py` içindedir (bkz. `cad/README.md`).

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Giriş | Akıllı Fabrika</title>
+<link rel="icon" href="{{ url_for('static', filename='simge.svg') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='panel.css') }}">
+</head>
+<body class="giris">
+<main class="kart">
+  <div class="marka"><span class="kare"><svg class="ikon" aria-hidden="true"><use href="{{ url_for('static', filename='ikonlar.svg') }}#marka"/></svg></span>Akıllı Fabrika</div>
+  <h1>Giriş yapın</h1>
+  <p class="alt">Üretim hattını izlemek ve yönetmek için hesabınızı kullanın.</p>
+  {% if hata %}<p class="hata" role="alert">{{ hata }}</p>{% endif %}
+  <form method="post" action="/giris">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>Kullanıcı adı<input name="ad" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus></label>
+    <label>Şifre<input name="sifre" type="password" autocomplete="current-password" required></label>
+    <button class="dugme ana-d">Giriş yap</button>
+  </form>
+</main>
+</body>
+</html>
