@@ -39,9 +39,19 @@
   <button id="connect" class="primary">Bağlan (COM seç)</button>
   <button id="disconnect" disabled>Bağlantıyı kes</button>
   <span id="status">bağlı değil</span>
+  <button id="armOn" class="primary" disabled>Kolu başlat (90°)</button>
+  <button id="armOff" class="danger" disabled>Kolu kapat</button>
   <button id="center" disabled>Hepsi 90° (orta)</button>
   <button id="state" disabled>Durum</button>
   <div class="speed">Hız: <input type="range" id="speed" min="5" max="120" value="30" disabled><span id="speedVal">30</span>°/sn</div>
+</div>
+
+<div class="bar" style="font-size:18px">IR istasyon: <b id="ir-istasyon">—</b> &nbsp; IR cep: <b id="ir-cep">—</b></div>
+
+<div class="bar" style="font-size:18px">
+  Bant: <b id="beltVal">0</b>%
+  <input type="range" id="belt" min="-100" max="100" step="5" value="0" style="width:300px" disabled>
+  <button id="beltStop" class="danger" disabled>Bandı durdur</button>
 </div>
 
 <div class="grid" id="joints"></div>
@@ -53,8 +63,8 @@
 
 <div id="log"></div>
 <div class="note">
-  Kaydırıcıyı bıraktığında komut gönderilir; servo hedefe ayarlanan hızla yavaşça gider.
-  Sınırlar firmware'deki <code>lowDeg/highDeg</code> değerleridir (taban 0-180, omuz 0-180, dirsek 55-105 [108'de gövdeye çarpıyor], tutucu 10-90). Bağlı güvenlik zarfı: <code>dirsek − omuz ≤ 34°</code> (ör. dirsek 105° iken omuz min 71°).
+  Kaydırıcı sürüklenirken komut anlık gönderilir; servo hedefe ayarlanan hızla gider.
+  Sınırlar firmware'deki <code>lowDeg/highDeg</code> değerleridir (taban 0-180, omuz 0-180, dirsek 55-105 [108'de gövdeye çarpıyor], tutucu 10-90, itici 60-120). Bağlı güvenlik zarfı: <code>dirsek − omuz ≤ 34°</code> (ör. dirsek 105° iken omuz min 71°).
   Bir servo vınlayıp zorlanırsa: <b>Hepsi 90°</b> ya da PSU'yu kapat.
 </div>
 
@@ -64,8 +74,9 @@ const JOINTS = [
   { key: 'o', name: 'Omuz',   pin: 18, min: 0,  max: 180 },
   { key: 'd', name: 'Dirsek', pin: 19, min: 55, max: 105 },
   { key: 'k', name: 'Tutucu', pin: 23, min: 10, max: 90 },
+  { key: 'i', name: 'İtici',  pin: 16, min: 60, max: 120 },
 ];
-const nameToKey = { taban: 't', omuz: 'o', dirsek: 'd', tutucu: 'k' };
+const nameToKey = { taban: 't', omuz: 'o', dirsek: 'd', tutucu: 'k', itici: 'i' };
 
 let port = null, writer = null, reader = null, keepReading = false;
 const $ = id => document.getElementById(id);
@@ -100,8 +111,7 @@ for (const j of JOINTS) {
     </div>`;
   grid.appendChild(card);
   const rng = card.querySelector('input');
-  rng.addEventListener('input', () => { $('val-' + j.key).textContent = rng.value + '°'; });
-  rng.addEventListener('change', () => send(`${j.key} ${rng.value}`));
+  rng.addEventListener('input', () => { $('val-' + j.key).textContent = rng.value + '°'; sendLive(j.key, rng.value); });
 }
 
 grid.addEventListener('click', e => {
@@ -114,8 +124,22 @@ grid.addEventListener('click', e => {
   v = Math.max(j.min, Math.min(j.max, v));
   rng.value = v;
   $('val-' + j.key).textContent = v + '°';
+  if (live[j.key]) live[j.key].pending = null;
   send(`${j.key} ${v}`);
 });
+
+// Sürüklerken anlık gönderim: eklem başına en çok LIVE_MS'de bir komut, son değer her zaman gider
+const LIVE_MS = 100;
+const live = {};
+function sendLive(key, value) {
+  const s = live[key] ??= { timer: null, pending: null };
+  if (s.timer) { s.pending = value; return; }
+  send(`${key} ${value}`);
+  s.timer = setTimeout(() => {
+    s.timer = null;
+    if (s.pending !== null) { const v = s.pending; s.pending = null; sendLive(key, v); }
+  }, LIVE_MS);
+}
 
 function setEnabled(on) {
   document.querySelectorAll('input, button').forEach(el => {
@@ -136,16 +160,22 @@ function handleLine(line) {
   line = line.replace(/\r/g, '');
   if (!line.trim()) return;
   let color;
-  if (/sinirda|Bilinmeyen|GUVENLIK/.test(line)) color = '#ffb74d';
+  if (/sinirda|Bilinmeyen|GUVENLIK|KAPALI/.test(line)) color = '#ffb74d';
   log(line, color);
   // "taban 100 dereceye geldi"
-  let m = line.match(/^(taban|omuz|dirsek|tutucu) (\d+) dereceye geldi/);
+  let m = line.match(/^(taban|omuz|dirsek|tutucu|itici) (\d+) dereceye geldi/);
   if (m) $('act-' + nameToKey[m[1]]).textContent = 'ESP32: ' + m[2] + '°';
   // "taban=90 (50-130)  omuz=..."
-  for (const mm of line.matchAll(/(taban|omuz|dirsek|tutucu)=(\d+)/g)) {
+  for (const mm of line.matchAll(/(taban|omuz|dirsek|tutucu|itici)=(\d+)/g)) {
     const k = nameToKey[mm[1]];
     $('act-' + k).textContent = 'ESP32: ' + mm[2] + '°';
+    $('rng-' + k).value = mm[2];
+    $('val-' + k).textContent = mm[2] + '°';
   }
+  m = line.match(/^IR (istasyon|cep)=(\d) (\d+) mV/);
+  if (m) { const el = $('ir-' + m[1]); el.textContent = `${m[2]} (${m[3]} mV)`; el.style.color = m[2] === '0' ? '#ffb74d' : '#81c784'; }
+  m = line.match(/^bant=(-?\d+)/);
+  if (m && !live.bant?.timer) { $('belt').value = m[1]; $('beltVal').textContent = m[1]; }
   m = line.match(/hiz=(\d+)/);
   if (m) { $('speed').value = m[1]; $('speedVal').textContent = m[1]; }
 }
@@ -179,7 +209,7 @@ $('connect').onclick = async () => {
     readLoop();
     setEnabled(true);
     log('Bağlandı.', '#81c784');
-    setTimeout(() => send('durum'), 300);
+    setTimeout(async () => { await send('durum'); await send('ir'); }, 300);
   } catch (e) { log('Bağlanamadı: ' + e.message + ' (Arduino Seri Port Ekranı açıksa kapat)', '#ef5350'); }
 };
 
@@ -193,9 +223,19 @@ $('disconnect').onclick = async () => {
   log('Bağlantı kesildi.');
 };
 
-$('center').onclick = () => {
+$('center').onclick = async () => {
+  for (const k in live) live[k].pending = null;
   for (const j of JOINTS) { $('rng-' + j.key).value = 90; $('val-' + j.key).textContent = '90°'; }
-  send('orta');
+  await send('orta');   // yalnızca kolun dört eklemi
+  await send('i 90');
+};
+$('armOn').onclick = () => send('basla');
+$('armOff').onclick = () => { if (confirm('Kol gevşeyip düşebilir. Elinle tutuyor musun?')) send('kapat'); };
+$('belt').oninput = () => { $('beltVal').textContent = $('belt').value; sendLive('bant', $('belt').value); };
+$('beltStop').onclick = () => {
+  if (live.bant) live.bant.pending = null;
+  $('belt').value = 0; $('beltVal').textContent = 0;
+  send('bant 0');
 };
 $('state').onclick = () => send('durum');
 $('speed').oninput = () => $('speedVal').textContent = $('speed').value;
