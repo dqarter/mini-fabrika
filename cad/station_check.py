@@ -31,8 +31,7 @@ def belt_parts():
     parts = {
         "bant_gergi_yatagi": cv.idler_bracket().translate((x_idle, 0, 0)),
         "bant_surucu_yatagi": cv.drive_bracket().translate((x_drive, 0, 0)),
-        "MDF_yatak": box(x_idle + 14, x_drive - 14, -STATION["mdf_half"], STATION["mdf_half"],
-                         BELT["top"] - BELT["thick"] - BED["mdf_t"], BELT["top"] - BELT["thick"]),
+        "MDF_yatak": union(list(cv.bed_plates())),   # basılan iki plaka (eski ad korunuyor)
         "bant_ust": box(x_idle, x_drive, -BELT["width"] / 2, BELT["width"] / 2, BELT["top"] - BELT["thick"], BELT["top"]),
         "surucu_makara": box(x_drive - ROLLER["d"] / 2 - 1, x_drive + ROLLER["d"] / 2 + 1, -half, half, 0, ax + ROLLER["d"] / 2 + 1),
     }

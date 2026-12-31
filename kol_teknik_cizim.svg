@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 840" width="1100" height="840" font-family="Arial, Helvetica, sans-serif">
+  <defs>
+    <clipPath id="mk"><rect x="575" y="100" width="490" height="280"/></clipPath>
+    <marker id="ar" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#333"/></marker>
+  </defs>
+  <style>
+    .t{font-size:12px;fill:#222} .s{font-size:11px;fill:#555} .h{font-size:15px;font-weight:bold;fill:#111}
+    .part{fill:#e8edf2;stroke:#1d3557;stroke-width:1.5;vector-effect:non-scaling-stroke}
+    .hole{fill:#fff;stroke:#1d3557;vector-effect:non-scaling-stroke;stroke-width:1}
+    .rod{stroke:#c1121f;stroke-width:2;stroke-dasharray:6 3;vector-effect:non-scaling-stroke}
+    .dim{stroke:#333;stroke-width:1;fill:none}
+    .cl{stroke:#888;stroke-width:1;stroke-dasharray:8 3 2 3;fill:none}
+  </style>
+  <rect width="1100" height="840" fill="#fff"/>
+  <text x="20" y="30" class="h" style="font-size:20px">Robot kol - şematik teknik çizim (Kol A ve Kol B birebir aynı)</text>
+  <text x="20" y="50" class="s">Ölçüler cm (parantez içi mm). Değerler src/config.js ve fabrika_maketi_proje.md'den. Çubuk ve servo yerleşimi şematiktir, imalatta ayrıntılandırılacak.</text>
+
+  <!-- ============ YAN GÖRÜNÜŞ ============ -->
+  <text x="20" y="85" class="h">1) Yan görünüş (kol uzanmış, taşıma pozu)</text>
+  <line x1="20" y1="380" x2="540" y2="380" stroke="#000" stroke-width="2"/>
+  <text x="440" y="396" class="s">zemin (maket plakası) y=0</text>
+  <g transform="translate(100,380) scale(14,-14)">
+    <!-- taban plakası -->
+    <rect x="-4.5" y="0" width="9" height="0.3" class="part"/>
+    <!-- sabit blok (taban servosu) -->
+    <rect x="-3.5" y="0.3" width="7" height="2.7" class="part"/>
+    <!-- dönen kule -->
+    <rect x="-3" y="3" width="6" height="5" rx="0.4" class="part"/>
+    <!-- üst kol: 50 derece -->
+    <g transform="translate(0,6) rotate(50)">
+      <rect x="-0.7" y="-0.7" width="11.9" height="1.4" rx="0.7" class="part"/>
+      <circle cx="0" cy="0" r="0.25" class="hole"/><circle cx="10.5" cy="0" r="0.25" class="hole"/>
+      <line x1="0" y1="1.6" x2="10.5" y2="1.6" class="rod"/>
+      <g transform="translate(10.5,0) rotate(-70)">
+        <rect x="-0.7" y="-0.7" width="11.9" height="1.4" rx="0.7" class="part"/>
+        <circle cx="0" cy="0" r="0.25" class="hole"/><circle cx="10.5" cy="0" r="0.25" class="hole"/>
+        <line x1="0" y1="-1.6" x2="10.5" y2="-1.6" class="rod"/>
+      </g>
+    </g>
+  </g>
+  <!-- tutucu (bilek 352.7,213.7) -->
+  <g transform="translate(332.7,233.7) rotate(0)">
+    <rect x="-8" y="-14" width="56" height="28" rx="4" fill="#e8edf2" stroke="#1d3557" stroke-width="1.5"/>
+    <rect x="48" y="-12" width="14" height="6" fill="#222"/><rect x="48" y="6" width="14" height="6" fill="#222"/>
+    <circle cx="0" cy="0" r="3.5" fill="#fff" stroke="#1d3557"/>
+  </g>
+  <!-- eklem daireleri -->
+  <circle cx="100" cy="296" r="6" fill="#fff" stroke="#1d3557" stroke-width="2"/>
+  <circle cx="194.5" cy="183.4" r="5" fill="#fff" stroke="#1d3557" stroke-width="2"/>
+  <line x1="60" y1="296" x2="300" y2="296" class="cl"/>
+  <!-- ölçü etiketleri -->
+  <text x="12" y="322" class="t">Omuz ekseni</text><text x="12" y="336" class="s">y = 6.0 (60)</text><line x1="45" y1="308" x2="94" y2="298" class="dim"/>
+  <text x="110" y="236" class="t" transform="rotate(-50 150 230)">Üst kol 10.5 (105)</text>
+  <text x="255" y="170" class="t" transform="rotate(20 265 170)">Ön kol 10.5 (105)</text>
+  <text x="320" y="272" class="t">Tutucu 4 (40)</text>
+  <text x="320" y="286" class="s">parmak 2.3 (23)</text>
+  <text x="20" y="150" class="t" fill="#c1121f" style="fill:#c1121f">kırmızı kesikli = itme çubuğu</text>
+  <text x="20" y="165" class="s">Çubuk 1: dirsek, çubuk 2: tutucuyu yatay tutar</text>
+  <!-- taban ölçüleri -->
+  <line x1="130" y1="396" x2="70" y2="396" class="dim" marker-end="url(#ar)" marker-start="url(#ar)"/>
+  <text x="70" y="412" class="t">Taban plakası 9 (90)</text>
+  <line x1="145" y1="338" x2="145" y2="380" class="dim"/><text x="150" y="354" class="t">Sabit blok</text><text x="150" y="366" class="s">h 3 (30), 7 x 7</text>
+  <text x="150" y="324" class="t">Kule 6 x 5 (60x50)</text>
+  <text x="20" y="440" class="s">Erişim: omuz ekseninden tutucu ucuna toplam ~21-25 cm. Alan çizgisi sağdaki üst görünüşte.</text>
+
+  <!-- ============ MAKET ÜST GÖRÜNÜŞ ============ -->
+  <text x="575" y="85" class="h">2) Kollar maket üzerinde (üst görünüş, 70 x 40 cm)</text>
+  <rect x="575" y="100" width="490" height="280" fill="#f7f7f2" stroke="#000" stroke-width="2"/>
+  <!-- x px = 575 + 7*(x+35) ; z px = 100 + 7*(z+20) -->
+  <rect x="575" y="100" width="490" height="280" fill="none" stroke="#000" stroke-width="2"/>
+  <!-- magazin -->
+  <rect x="582" y="107" width="56" height="56" fill="#ddd" stroke="#555"/><text x="586" y="140" class="s">Magazin</text>
+  <!-- bant (yaklaşık) -->
+  <rect x="638" y="114" width="280" height="42" fill="#b9c4cf" stroke="#555"/><text x="700" y="140" class="t">Bant + Pres + Kamera</text>
+  <!-- OK kutusu -->
+  <rect x="925" y="100" width="49" height="42" fill="#9fd8a5" stroke="#2a7d34"/><text x="930" y="124" class="s">OK kutusu</text>
+  <!-- tampon bölgesi -->
+  <rect x="890" y="212" width="84" height="70" fill="#ffe9a8" fill-opacity=".7" stroke="#b7860b" stroke-dasharray="4 3"/>
+  <text x="893" y="274" class="s">Tampon bölgesi</text><text x="893" y="262" class="s">(aynı anda tek kol)</text>
+  <!-- raf A -->
+  <rect x="617" y="275" width="56" height="56" fill="#cdb79e" stroke="#6b4f2a"/><text x="632" y="306" class="s">Raf A</text>
+  <!-- erişim daireleri -->
+  <g clip-path="url(#mk)">
+    <circle cx="949.5" cy="184" r="147" fill="#1d3557" fill-opacity=".05" stroke="#1d3557" stroke-dasharray="6 4"/>
+    <circle cx="785" cy="261" r="147" fill="#c1121f" fill-opacity=".05" stroke="#c1121f" stroke-dasharray="6 4"/>
+  </g>
+  <!-- kol A: x=18.5 z=-8 -> (949.5,184) ; kol B: x=-5 z=3 -> (785,261) -->
+  <circle cx="949.5" cy="184" r="9" fill="#1d3557"/><text x="905" y="190" class="t" style="font-weight:bold">Kol A</text>
+  <circle cx="785" cy="261" r="9" fill="#c1121f"/><text x="765" y="285" class="t" style="font-weight:bold">Kol B</text>
+  <text x="590" y="350" class="s">Kesikli daire = erişim yarıçapı ~21 cm. Konumlar yaklaşık ölçeklidir (1 cm = 7 px).</text>
+  <text x="590" y="364" class="s">Kol A: bant sonu (OK kutusu) -> tampon.  Kol B: tampon -> Raf A.</text>
+
+  <!-- ============ TABAN ÜST GÖRÜNÜŞ ============ -->
+  <text x="20" y="480" class="h">3) Taban (üst görünüş): tek plaka, 4 vida</text>
+  <rect x="67" y="520" width="126" height="126" fill="#e8edf2" stroke="#1d3557" stroke-width="1.5"/>
+  <circle cx="130" cy="583" r="49" fill="none" stroke="#1d3557" stroke-width="1.5" stroke-dasharray="5 3"/>
+  <circle cx="130" cy="583" r="10" fill="#fff" stroke="#1d3557"/>
+  <circle cx="81" cy="534" r="4" class="hole"/><circle cx="179" cy="534" r="4" class="hole"/><circle cx="81" cy="632" r="4" class="hole"/><circle cx="179" cy="632" r="4" class="hole"/>
+  <line x1="130" y1="500" x2="130" y2="666" class="cl"/><line x1="50" y1="583" x2="210" y2="583" class="cl"/>
+  <line x1="67" y1="662" x2="193" y2="662" class="dim" marker-end="url(#ar)" marker-start="url(#ar)"/>
+  <text x="95" y="678" class="t">9 (90) kare</text>
+  <text x="215" y="545" class="t">4 x M3 vida, 7 cm aralık</text>
+  <text x="215" y="565" class="t">Orta delik: taban servo mili</text>
+  <text x="215" y="585" class="t">Kesikli daire: kule d=7 (70)</text>
+  <text x="215" y="605" class="s">Zemine 4 vida veya çift taraflı bant;</text>
+  <text x="215" y="619" class="s">kolun kendi taban plakası, maket levhasına vidalanır.</text>
+
+  <!-- ============ PARÇA LİSTESİ ============ -->
+  <text x="575" y="420" class="h">4) Parça listesi (kol başına)</text>
+  <g font-size="12">
+    <rect x="575" y="430" width="490" height="22" fill="#1d3557"/>
+    <text x="583" y="446" style="fill:#fff;font-weight:bold">Parça</text><text x="800" y="446" style="fill:#fff;font-weight:bold">Adet</text><text x="860" y="446" style="fill:#fff;font-weight:bold">Ölçü / not</text>
+    <g class="t">
+      <text x="583" y="470">Servo MG996R (omuz, dirsek)</text><text x="810" y="470">2</text><text x="860" y="470">kule içi, yan yana</text>
+      <text x="583" y="492">Servo MG90S (taban, tutucu)</text><text x="810" y="492">2</text><text x="860" y="492">taban bloğu / tutucu</text>
+      <text x="583" y="514">Taban plakası</text><text x="810" y="514">1</text><text x="860" y="514">90x90x3 mm</text>
+      <text x="583" y="536">Kule (dönen gövde)</text><text x="810" y="536">1</text><text x="860" y="536">d70 disk + 2 yan plaka</text>
+      <text x="583" y="558">Kol plakası (üst ve ön kol aynı)</text><text x="810" y="558">4</text><text x="860" y="558">105 mm eksen mesafesi, 14 mm</text>
+      <text x="583" y="580">İtme çubuğu</text><text x="810" y="580">2</text><text x="860" y="580">105 mm, 6 mm şerit</text>
+      <text x="583" y="602">Tutucu gövde + parmak</text><text x="810" y="602">1+2</text><text x="860" y="602">toplam 40 mm</text>
+      <text x="583" y="624">M3 vida + somun + pul</text><text x="810" y="624">~30</text><text x="860" y="624">M3x10 / M3x16</text>
+    </g>
+    <line x1="575" y1="476" x2="1065" y2="476" stroke="#ccc"/><line x1="575" y1="498" x2="1065" y2="498" stroke="#ccc"/>
+    <line x1="575" y1="520" x2="1065" y2="520" stroke="#ccc"/><line x1="575" y1="542" x2="1065" y2="542" stroke="#ccc"/>
+    <line x1="575" y1="564" x2="1065" y2="564" stroke="#ccc"/><line x1="575" y1="586" x2="1065" y2="586" stroke="#ccc"/>
+    <line x1="575" y1="608" x2="1065" y2="608" stroke="#ccc"/><line x1="575" y1="630" x2="1065" y2="630" stroke="#ccc"/>
+  </g>
+  <text x="575" y="660" class="t" style="font-weight:bold">Sonuç: 2 kol, 6 farklı parça, her iki kol aynı çizimden.</text>
+  <text x="575" y="680" class="s">Düz plakalar lazer kesim akrilik (3 mm) veya düz 3D baskı olabilir; kavisli parça yok.</text>
+  <text x="575" y="696" class="s">Servo gücü: omuzda ~2 kg·cm yük (tahmin), MG996R rahat taşır, MG90S sınırda.</text>
+  <text x="575" y="712" class="s">Spesifikasyon (7.4) adedi: 6-8 servo + 2 SG90; bu tasarım kol başına 4, toplam 8.</text>
+</svg>

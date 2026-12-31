@@ -65,6 +65,13 @@ BED = {
     "mdf_t": 3.0,                  # bant yatağı MDF kalınlığı
     "edge_gap": 1.0,               # MDF şerit (54 mm) her iki kenarda dudaktan 1 mm boşluklu: elle kesim ±1 mm tolere edilir
     "post_x": (-170.0, -110.0, 50.0),  # destek çiftleri (istasyon x -80..-20 boş kalır)
+    # Basılan yatak (MDF yerine, 27 Aralık): iki plaka, ek yeri orta desteğin üstünde
+    "x": (-224.0, 124.0),          # yatağın uçları (makara eksenlerinden 14 mm içeride)
+    "half_w": 27.0,                # yarı genişlik (54 mm)
+    "joint_gap": 1.0,              # iki plaka arası boşluk
+    "tab_gap": 1.0,                # tırnak ile destek dudağı arası (bant yönünde)
+    "tab_len": 5.0, "tab_out": 3.0,  # tırnak boyu ve kenardan taşması: bant plakayı sürüklemesin
+    "chamfer": 0.6,                # üst uç kenarlarının pahı: bant eke takılmasın
 }
 FIT.update({
     "bearing_press": 0.4,          # rulman yuvası: dış çap + bu değer (basılınca ~+0.15, hafif sıkı geçme)

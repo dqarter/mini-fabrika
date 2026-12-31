@@ -4,7 +4,8 @@
 
 Yapı: zemine vidalanan iki uç yatağı makaraları taşır. Gergi makarası M4 saplama üstünde iki 624ZZ
 rulmanla döner; sürücü makara bir uçta N20 miline (D delik), diğer uçta M4 vida üstündeki rulmana oturur.
-Bandın üst kısmı 3 mm MDF şeridin (yatak) üstünden kayar; MDF, bandın iki yanındaki desteklere oturur.
+Bandın üst kısmı 3 mm kalınlıkta basılan iki plakanın (yatak) üstünden kayar; plakalar bandın iki yanındaki
+desteklere oturur. (Eskiden tek parça 3 mm MDF idi.)
 Bant gerginliği gergi yatağının oval vida delikleriyle ayarlanır.
 """
 import os
@@ -131,7 +132,45 @@ def bed_post():
     return (union(parts) - union(cuts)).translate((0, -(y_in + y_out) / 2, 0))
 
 
+POST_HALF = 7.0             # desteğin basamak ve dudağının yarı boyu (bed_post)
+
+
+def bed_plate(x0, x1, tab_post):
+    """Yatak plakası, montaj konumunda. tab_post desteğinin dudağını iki yandan saran tırnaklar kaymayı önler."""
+    top, hw, c = BELT["top"] - BELT["thick"], BED["half_w"], BED["chamfer"]
+    z0 = top - BED["mdf_t"]
+    parts = [box(x0, x1, -hw, hw, z0, top)]
+    a = POST_HALF + BED["tab_gap"]
+    for s in (-1, 1):
+        lo, hi = sorted((tab_post + s * a, tab_post + s * (a + BED["tab_len"])))
+        parts.append(box(lo, hi, -hw - BED["tab_out"], hw + BED["tab_out"], z0, top))
+    k = c * 2 ** 0.5
+    cuts = [box(-k / 2, k / 2, -hw - 9, hw + 9, -k / 2, k / 2).rotate((0, 45, 0))
+            .translate((x, 0, top)) for x in (x0, x1)]
+    return union(parts) - union(cuts)
+
+
+def bed_plates():
+    """(kısa, uzun) plaka, montaj konumunda. Ek yeri orta desteğin basamağının ortasında."""
+    (x0, x1), (p0, joint, p2), g = BED["x"], BED["post_x"], BED["joint_gap"] / 2
+    return bed_plate(x0, joint - g, p0), bed_plate(joint + g, x1, p2)
+
+
+def bed_print():
+    """İki plaka tek tablada: üst yüz tablaya bakar (kaygan yüz), uzun plaka çapraz (45 derece) durur."""
+    def lay(m):
+        m = m.rotate((180, 0, 0))
+        x0, y0, z0, x1, y1, _ = m.bounding_box()
+        return m.translate((-(x0 + x1) / 2, -(y0 + y1) / 2, -z0))
+    short, long_ = bed_plates()
+    pitch = 2 * (BED["half_w"] + BED["tab_out"]) + 4.0
+    m = (lay(long_) + lay(short).translate((0, pitch, 0))).rotate((0, 0, 45))
+    x0, y0, _, x1, y1, _ = m.bounding_box()
+    return m.translate((-(x0 + x1) / 2, -(y0 + y1) / 2, 0))
+
+
 PARTS = {
+    "bant_yatagi": bed_print,
     "makara_gergi": lambda: roller(drive=False),
     "makara_surucu": lambda: roller(drive=True),
     "yatak_gergi": idler_bracket,

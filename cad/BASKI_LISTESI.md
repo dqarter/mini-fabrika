@@ -46,6 +46,7 @@ Plaka 0 basılınca dur: deneme parçası MG996R'a ve tutucu 3 cm küpe uyuyor m
 | yatak_gergi.stl | 1 | taban plakası tablada |
 | yatak_surucu.stl | 1 | taban plakası tablada; motor beşiği bunun üstünde |
 | yatak_destegi.stl | **6** | taban plakası tablada |
+| bant_yatagi.stl | 1 | **ayrı tabla** (206 x 206 mm, dosyadaki gibi çapraz): iki plaka birlikte, 3 mm kalın. 27 Aralık: MDF yerine |
 
 Ayar: hepsi %25 doluluk, 3 duvar. Destek gerekmez. Toplam yaklaşık 60-70 g, **3,5-5 saat** (V3 SE). `montaj_onizleme.stl` basılmaz, yalnızca nasıl birleştiğini gösterir.
 
@@ -80,6 +81,30 @@ Takma:
 - Yalnızca gergi makarasındaki iki burç ve sürücü makaranın motorsuz ucundaki burç kullanılır.
 
 `bilye_halkasi.stl`: kol tablasındaki 40 bilyenin yerine tek parça halka (ø68 x 4,2 mm, yaklaşık 6 g). Ayar: 4 duvar, %100, destek yok, düz yatar. Alt tabanın (013) oluğuna konur, üstüne dönen tabla dişlisi (011) oturur; ikisinin arasında bilyeyle aynı boşluk kalır (STL'ler üzerinde hesaplandı). Yuvarlanmaz, kayar: oluğa vazelin sür. Tabla zor dönerse halkanın üst ve altını ince zımparayla düzelt; yine olmazsa 6 mm airsoft BB'ye geç.
+
+## Tutucu uzatma uçları: `cad/stl/tutucu_uzatma/`
+
+Kol cepte yaklaşık 5 cm yukarıda kaldığı için (ölçüldü, 28 Aralık) parmakların altına 50 mm uzatma takılır.
+
+| Dosya | Adet | Not |
+|---|---|---|
+| uc_sag.stl, uc_sol.stl | 1 + 1 | bacak yukarı, dosyadaki yönde; destek yok |
+| kapak_sag.stl, kapak_sol.stl | 1 + 1 | düz yatar; destek yok |
+
+Ayar: 0,2 mm katman, 4 duvar, uçlar %40, kapaklar %100 doluluk. Montaj: parmak uçtaki yuvaya oturur, kapak üstten 2 adet M3 x 10 ile sıkılır (toplam 4 vida).
+
+## Kontrol odası: `cad/stl/oda/`
+
+Ayar: 0,2 mm katman, 2 duvar, %15 doluluk, destek yok. Dosyadaki yönde basılır. Toplam en fazla yaklaşık 200 g.
+
+| Sıra | Dosya | Tabla (mm) | Not |
+|---|---|---|---|
+| 1 | oda_tabani.stl | 212 x 111 x 17 | **önce bu**: elektronik buna bağlanır, tek başına yeter |
+| 2 | oda_kapagi.stl | 216 x 115 x 6 | üst yüzü tablada; fan, OLED, buzzer, LED yeri |
+| 3 | oda_kutusu.stl | 216 x 115 x 61 | duvar, ters durur; kablolama bitince üstten geçer |
+| 4 | oda_kapisi.stl | 38 x 43 x 6 | menteşe yok: bantla tutturulur |
+
+Montaj: taban zemine 4 sunta vidası (3,5 x 12). Modüller yarıklardan geçen kablo bağıyla bağlanır. Duvar tabana yandan 2 adet M3 x 10. Zeminde kablo geçişi iki yerde: soldan 59,6 / önden 20,5 cm ve soldan 60,2 / önden 33,8 cm.
 
 ## Toplam
 

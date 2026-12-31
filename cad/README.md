@@ -58,12 +58,11 @@ Basılmayan malzeme:
 - M4 x 20 vida + M4 somun (sürücü makaranın rulman ekseni; yanağa diş açarak girer, somun kontra)
 - 3 x 12 mm sunta vidası, 20 adet (yataklar ve destekler zemine)
 - 1 cırt kelepçe (N20'yi beşiğe bağlar)
-- 3 mm MDF şerit, 54 x 348 mm (bant yatağı)
 - Bant: 4 cm genişlik, kapalı halka çevresi yaklaşık 82,5 cm (+ ek bindirme payı)
 
 Montaj:
 1. Gergi yatağının merkezi x = -238 mm, sürücü yatağının merkezi x = 138 mm (bant ekseni boyunca), motor bandın kontrol odası tarafında (+y, simülasyonda +z).
-2. Destek çiftleri x = -170, -110, +50 mm'de, bandın iki yanında; MDF şerit iç basamaklara oturur.
+2. Destek çiftleri x = -170, -110, +50 mm'de, bandın iki yanında; basılan iki yatak plakası (`bant_yatagi.stl`) iç basamaklara oturur. Kısa plaka gergi tarafına, uzun plaka motor tarafına; tablaya değen kaygan yüz üste gelir, tırnaklar desteğin dudağını iki yandan sarar, ek yeri orta desteğin (x = -110) üstünde kalır. Plakalar bant halkasının içinden geçirilir, yapıştırılmaz.
 3. Sürücü yatağını vidala. Gergi yatağını bant takılıyken oval deliklerden dışa çekerek ger ve vidala.
 4. Makara şişkin (ortası 0,6 mm kalın): bant gerilince kendiliğinden ortaya gelir. Kayarsa gergiyi biraz artır.
 

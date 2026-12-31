@@ -18,3 +18,11 @@ baski_paketi.zip
 # Videolar (büyük dosya, depoya girmez)
 *.mp4
 *.mov
+
+# Ağ ve MQTT şifreleri (py server/ag_kur.py üretir)
+firmware/libraries/FabrikaAg/gizli.h
+# Derleme çıktıları (ağ şifresini içerir)
+firmware/*/build/
+
+# Dilimlenmiş baskılar (büyük; 3mf dosyalarından yeniden üretilir)
+*.gcode

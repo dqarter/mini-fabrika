@@ -21,9 +21,8 @@ def main():
         cv.drive_bracket().translate((x_drive, 0, 0)),
         cv.roller(False).rotate((-90, 0, 0)).translate((x_idle, -half, ax)),
         cv.roller(True).rotate((90, 0, 0)).translate((x_drive, half, ax)),
-        # MDF yatak ve bandın üst / alt kısmı (yaklaşık)
-        box(x_idle + 14, x_drive - 14, -py + 0.3, py - 0.3, BELT["top"] - BELT["thick"] - BED["mdf_t"],
-            BELT["top"] - BELT["thick"]),
+        # basılan yatak plakaları ve bandın üst / alt kısmı (yaklaşık)
+        *cv.bed_plates(),
         box(x_idle, x_drive, -BELT["width"] / 2, BELT["width"] / 2, BELT["top"] - BELT["thick"], BELT["top"]),
         box(x_idle, x_drive, -BELT["width"] / 2, BELT["width"] / 2, ax - ROLLER["d"] / 2 - BELT["thick"],
             ax - ROLLER["d"] / 2),
