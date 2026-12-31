@@ -269,7 +269,7 @@ def uygulama_olustur(durum, vt, kullanicilar, gizli_anahtar, kamera=None, sim=Fa
     # --- komutlar ---
     komut("bant", durum.bant_komutu)
     komut("kol", durum.kol_komutu)
-    komut("karar", lambda v, kim: durum.karar({"sonuc": v.get("sonuc")}, kim))
+    komut("karar", lambda v, kim: durum.karar({"sonuc": v.get("sonuc"), "siradaki": v.get("siradaki")}, kim))
     komut("alarm", durum.alarm_komutu)
     return app
 

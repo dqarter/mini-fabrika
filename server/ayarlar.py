@@ -53,6 +53,7 @@ KARTTAN_PCYE = HAT_KONULARI + ODA_KONULARI + (K_ALARM,)
 
 # Hat kuralları
 KARAR_SURESI_SN = 5.0
+ON_KARAR_SURESI_SN = 60.0        # önceden verilen panel kararı bu süre içinde gelen ilk ürüne uygulanır
 KARAR_YEDEK_PAYI_SN = 1.0        # kart susarsa zaman aşımını sunucu yazar
 KOL_YANIT_SN = 5.0               # hazne komutuna yanıt gelmezse yeniden gönderilir
 HAZNE_GOZLERI = ("H1", "H2", "H3", "H4")

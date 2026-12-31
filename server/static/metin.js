@@ -24,7 +24,7 @@ export const KOL = {
 };
 export const CEP = { bos: 'Boş', dolu: 'Ürün var' };
 export const ALARM = { yangin: 'Yangın alarmı', deprem: 'Deprem alarmı' };
-export const KAYNAK = { panel: 'panel', yolo: 'yapay zekâ' };
+export const KAYNAK = { panel: 'panel', yolo: 'yapay zekâ', renk: 'renk kuralı' };
 export const SEVIYE = { bilgi: 'Bilgi', uyari: 'Uyarı', alarm: 'Alarm' };
 export const cevir = (tablo, kod) => kod == null ? YOK : (tablo[kod] ?? String(kod));
 

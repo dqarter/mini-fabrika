@@ -126,7 +126,7 @@ function ciz() {
   yaz('bant_durum', cevir(BANT, b.durum) + (typeof b.hiz === 'number' ? `, güç %${sayi(b.hiz)}` : ''));
   yaz('kol_durum', cevir(KOL, d.kol?.durum) + (d.kol?.neden ? ` (${d.kol.neden})` : ''));
   yaz('cep', cevir(CEP, d.tampon?.durum));
-  yaz('istasyon', b.durum == null ? YOK : b.durum === 'istasyonda_durdu' ? 'Ürün karar bekliyor' : 'Karar bekleyen ürün yok');
+  yaz('istasyon', b.durum == null ? YOK : b.durum === 'istasyonda_durdu' ? 'Ürün karar bekliyor' : 'Ürün bekleniyor: karara önceden basabilirsin');
   yaz('alarm', a.aktif ? cevir(ALARM, a.tip) + ' aktif' : 'Normal');
   yaz('deprem', a.aktif && a.tip === 'deprem' ? 'Aktif' : 'Yok');
 
@@ -170,7 +170,7 @@ function kameraCiz() {
   if (!ac && img.getAttribute('src')) { img.removeAttribute('src'); img.hidden = true; }
   $('#kamera-bos').hidden = !img.hidden;
   metin($('#kamera-metin'), kopuk ? 'Bağlantı koptu' : !k.acik ? 'Kamera bağlı değil' : 'Görüntü bekleniyor');
-  metin($('#model'), k.model ? 'Model yüklü. Karar kameradan otomatik verilir.' : 'Model eğitilmedi, karar elle veriliyor');
+  metin($('#model'), k.model ? 'Model yüklü. Karar kameradan otomatik verilir.' : 'YOLO modeli eğitilmedi. Karar renk ve işaret kuralıyla veriliyor.');
   const s = $('#son-karar');
   metin(s, !sk?.sonuc ? YOK : sk.sonuc === 'OK' ? 'Sağlam' : 'Hatalı');
   s.className = 'karar-buyuk ' + (!sk?.sonuc ? '' : sk.sonuc === 'OK' ? 'iyi' : 'kotu');

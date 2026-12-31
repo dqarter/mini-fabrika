@@ -247,6 +247,17 @@ class ApiTesti(Ortak):
         self.assertEqual(self.komut("alarm", {"durum": "aktif"}).status_code, 503)
         self.assertEqual(self.i.get("/api/kamera/akis").status_code, 503)
 
+    def test_onceden_karar(self):
+        self.gir()
+        self.durum.isle(A.K_BANT_DURUM, {"durum": "calisiyor", "canli": True})
+        self.assertEqual(self.komut("karar", {"sonuc": "OK", "siradaki": True}).status_code, 200)
+        self.durum.isle(A.K_BANT_DURUM, {"durum": "istasyonda_durdu"})
+        kararlar = [v for k, v in self.giden if k == A.K_KARAR]
+        self.assertEqual([k["sonuc"] for k in kararlar], ["OK"])
+        self.durum.isle(A.K_BANT_DURUM, {"durum": "calisiyor"})
+        self.durum.isle(A.K_BANT_DURUM, {"durum": "istasyonda_durdu"})   # tek ürüne uygulanır
+        self.assertEqual(len([1 for k, _ in self.giden if k == A.K_KARAR]), 1)
+
     def test_panel_karari(self):
         self.gir()
         self.bant("istasyonda_durdu")

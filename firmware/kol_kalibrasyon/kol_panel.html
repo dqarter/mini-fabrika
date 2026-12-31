@@ -39,12 +39,14 @@
   <button id="connect" class="primary">Bağlan (COM seç)</button>
   <button id="disconnect" disabled>Bağlantıyı kes</button>
   <span id="status">bağlı değil</span>
-  <button id="armOn" class="primary" disabled>Kolu başlat (90°)</button>
+  <button id="armOn" class="primary" disabled>Kolu başlat</button>
   <button id="armOff" class="danger" disabled>Kolu kapat</button>
-  <button id="center" disabled>Hepsi 90° (orta)</button>
   <button id="state" disabled>Durum</button>
+  <button id="free" disabled>Dirsek serbest: KAPALI</button>
   <div class="speed">Hız: <input type="range" id="speed" min="5" max="120" value="30" disabled><span id="speedVal">30</span>°/sn</div>
 </div>
+
+<div id="armBanner" style="padding:12px 16px;border-radius:8px;margin-bottom:16px;font-size:17px;background:#444">Önce bağlan</div>
 
 <div class="bar" style="font-size:18px">IR istasyon: <b id="ir-istasyon">—</b> &nbsp; IR cep: <b id="ir-cep">—</b></div>
 
@@ -56,6 +58,13 @@
 
 <div class="grid" id="joints"></div>
 
+<div class="bar" id="poses" style="margin-top:16px">Şu anki duruşu kaydet:</div>
+<div class="bar">
+  <button id="pick" class="primary" disabled>Cepten al, hazneye bırak</button>
+  <button id="home" disabled>Beklemeye git</button>
+  <button id="listPoses" disabled>Kayıtlı duruşlar</button>
+</div>
+
 <div class="cmd">
   <input id="raw" placeholder="Elle komut (ör. t 100, orta, durum, hiz 20) — Enter ile gönder" disabled>
   <button id="send" disabled>Gönder</button>
@@ -64,19 +73,29 @@
 <div id="log"></div>
 <div class="note">
   Kaydırıcı sürüklenirken komut anlık gönderilir; servo hedefe ayarlanan hızla gider.
-  Sınırlar firmware'deki <code>lowDeg/highDeg</code> değerleridir (taban 0-180, omuz 0-180, dirsek 55-105 [108'de gövdeye çarpıyor], tutucu 10-90, itici 60-120). Bağlı güvenlik zarfı: <code>dirsek − omuz ≤ 34°</code> (ör. dirsek 105° iken omuz min 71°).
-  Bir servo vınlayıp zorlanırsa: <b>Hepsi 90°</b> ya da PSU'yu kapat.
+  Omuz 114-160°, dirsek 64-94°. Omuz 146°'yi geçince dirseğin en azı da artar; kart altına indirmez.
+  Bir servo vınlayıp zorlanırsa <b>PSU'yu kapat</b>.
 </div>
 
 <script>
 const JOINTS = [
   { key: 't', name: 'Taban',  pin: 17, min: 0,  max: 180 },
-  { key: 'o', name: 'Omuz',   pin: 18, min: 0,  max: 180 },
-  { key: 'd', name: 'Dirsek', pin: 19, min: 55, max: 105 },
+  { key: 'o', name: 'Omuz',   pin: 18, min: 114, max: 160 },
+  { key: 'd', name: 'Dirsek', pin: 19, min: 64, max: 94 },
   { key: 'k', name: 'Tutucu', pin: 23, min: 10, max: 90 },
   { key: 'i', name: 'İtici',  pin: 16, min: 60, max: 120 },
 ];
 const nameToKey = { taban: 't', omuz: 'o', dirsek: 'd', tutucu: 'k', itici: 'i' };
+
+// Kol kapalıyken kaydırıcılar başlangıç duruşunu gösterir; kart yeniden başlasa da son açılar unutulmaz
+const ARM_KEYS = ['t', 'o', 'd', 'k'];
+let startPose = { t: 0, o: 116, d: 64, k: 20 };
+try { startPose = { ...startPose, ...JSON.parse(localStorage.getItem('kolSonAcilar') || '{}') }; } catch (e) {}
+startPose.o = Math.min(160, Math.max(114, startPose.o));
+startPose.d = Math.min(94, Math.max(64, startPose.d));
+let armOn = false;
+let elbowFree = false;
+const minElbow = o => elbowFree ? 0 : 64 + Math.max(0, o - 146);   // firmware/hat minElbowFor
 
 let port = null, writer = null, reader = null, keepReading = false;
 const $ = id => document.getElementById(id);
@@ -105,13 +124,12 @@ for (const j of JOINTS) {
     <div class="steps">
       <button data-k="${j.key}" data-d="-10" disabled>−10</button>
       <button data-k="${j.key}" data-d="-1" disabled>−1</button>
-      <button data-k="${j.key}" data-d="90" disabled>90</button>
       <button data-k="${j.key}" data-d="1" disabled>+1</button>
       <button data-k="${j.key}" data-d="10" disabled>+10</button>
     </div>`;
   grid.appendChild(card);
   const rng = card.querySelector('input');
-  rng.addEventListener('input', () => { $('val-' + j.key).textContent = rng.value + '°'; sendLive(j.key, rng.value); });
+  rng.addEventListener('input', () => moveJoint(j.key, rng.value, true));
 }
 
 grid.addEventListener('click', e => {
@@ -120,13 +138,52 @@ grid.addEventListener('click', e => {
   const j = JOINTS.find(x => x.key === b.dataset.k);
   const rng = $('rng-' + j.key);
   const d = Number(b.dataset.d);
-  let v = d === 90 ? 90 : Number(rng.value) + d;
+  let v = Number(rng.value) + d;
   v = Math.max(j.min, Math.min(j.max, v));
-  rng.value = v;
-  $('val-' + j.key).textContent = v + '°';
   if (live[j.key]) live[j.key].pending = null;
-  send(`${j.key} ${v}`);
+  moveJoint(j.key, v, false);
 });
+
+function showJoint(key, v) { $('rng-' + key).value = v; $('val-' + key).textContent = v + '°'; }
+
+function remember(key, v) {
+  if (!ARM_KEYS.includes(key)) return;
+  startPose[key] = Number(v);
+  try { localStorage.setItem('kolSonAcilar', JSON.stringify(startPose)); } catch (e) {}
+}
+
+function moveJoint(key, v, isLive) {
+  showJoint(key, v);
+  if (ARM_KEYS.includes(key) && !armOn) {   // kol kapalı: yalnız başlangıç açısı değişir, komut gitmez
+    remember(key, v);
+    const need = minElbow(startPose.o);
+    if (startPose.d < need) { remember('d', need); showJoint('d', need); }
+    return;
+  }
+  if (isLive) sendLive(key, v); else send(`${key} ${v}`);
+}
+
+function setFree(on) {
+  elbowFree = on;
+  $('free').textContent = 'Dirsek serbest: ' + (on ? 'AÇIK (0-180)' : 'KAPALI');
+  $('free').className = on ? 'danger' : '';
+  const j = JOINTS.find(x => x.key === 'd');
+  j.min = on ? 0 : 64; j.max = on ? 180 : 94;
+  $('rng-d').min = j.min; $('rng-d').max = j.max;
+  const lim = $('rng-d').parentElement.querySelectorAll('.limits span');
+  lim[0].textContent = j.min + '°'; lim[1].textContent = j.max + '°';
+  if (!on && !armOn) remember('d', Math.min(94, Math.max(minElbow(startPose.o), startPose.d)));
+  showJoint('d', armOn ? $('rng-d').value : startPose.d);
+}
+
+function setArm(on) {
+  armOn = on;
+  const b = $('armBanner');
+  b.textContent = on ? 'KOL AÇIK: kaydırıcılar kolu oynatır'
+    : 'KOL KAPALI: kaydırıcıları kolun şu an durduğu açılara getir, kolu elinle tut, "Kolu başlat"a bas';
+  b.style.background = on ? '#2e7d32' : '#8a5a00';
+  if (!on) for (const k of ARM_KEYS) showJoint(k, startPose[k]);
+}
 
 // Sürüklerken anlık gönderim: eklem başına en çok LIVE_MS'de bir komut, son değer her zaman gider
 const LIVE_MS = 100;
@@ -140,6 +197,21 @@ function sendLive(key, value) {
     if (s.pending !== null) { const v = s.pending; s.pending = null; sendLive(key, v); }
   }, LIVE_MS);
 }
+
+// Duruş kaydı (firmware/hat): kart şu anki hedef açıları kalıcı belleğe yazar
+const POSES = { bekleme: 'Bekleme', cepust: 'Cep üstü', cep: 'Cep', hazneust: 'Hazne üstü', hazne1: 'Hazne 1', hazne2: 'Hazne 2',
+                hazne3: 'Hazne 3', hazne4: 'Hazne 4', acik: 'Tutucu açık', kapali: 'Tutucu kapalı' };
+for (const [name, label] of Object.entries(POSES)) {
+  const b = document.createElement('button');
+  b.textContent = label;
+  b.id = 'pose-' + name;
+  b.onclick = () => { if (confirm(label + ' olarak şu anki duruş kaydedilsin mi?')) send('kaydet ' + name); };
+  $('poses').appendChild(b);
+}
+$('pick').onclick = () => send('al');
+$('home').onclick = () => send('bekle');
+$('listPoses').onclick = () => send('poz');
+function markPose(name, saved) { const b = $('pose-' + name); if (b) b.className = saved ? 'primary' : ''; }
 
 function setEnabled(on) {
   document.querySelectorAll('input, button').forEach(el => {
@@ -158,19 +230,35 @@ async function send(cmd) {
 
 function handleLine(line) {
   line = line.replace(/\r/g, '');
-  if (!line.trim()) return;
+  if (!line.trim() || line.includes('"canli":true')) return;   // 2 saniyelik yinelemeler günlüğü doldurmasın
+  const pose = line.match(/^poz (\w+): (.+)$/);
+  if (pose && pose[1] !== 'acik') markPose(pose[1], pose[2] !== 'YOK');
+  const grip = line.match(/^poz acik: (-?\d+)  kapali: (-?\d+)/);
+  if (grip) { markPose('acik', grip[1] !== '-1'); markPose('kapali', grip[2] !== '-1'); }
   let color;
   if (/sinirda|Bilinmeyen|GUVENLIK|KAPALI/.test(line)) color = '#ffb74d';
   log(line, color);
+  const fr = line.match(/^dirsek serbest=(\d)/);
+  if (fr) setFree(fr[1] === '1');
+  else if (/^Hazir\./.test(line)) setFree(false);   // kart yeniden başladı
+  if (/kol=acik|^Kol acildi/.test(line)) setArm(true);
+  else if (/KOL KAPALI|kol=KAPALI|^Kol kapatildi/.test(line)) setArm(false);
+  if (/GUVENLIK|"ariza"/.test(line)) $('armBanner').textContent = line;
   // "taban 100 dereceye geldi"
   let m = line.match(/^(taban|omuz|dirsek|tutucu|itici) (\d+) dereceye geldi/);
-  if (m) $('act-' + nameToKey[m[1]]).textContent = 'ESP32: ' + m[2] + '°';
+  if (m) {
+    const k = nameToKey[m[1]];
+    $('act-' + k).textContent = 'ESP32: ' + m[2] + '°';
+    if (!live[k]?.timer) showJoint(k, m[2]);   // kart güvenlik için açıyı değiştirmiş olabilir
+    remember(k, m[2]);
+  }
   // "taban=90 (50-130)  omuz=..."
-  for (const mm of line.matchAll(/(taban|omuz|dirsek|tutucu|itici)=(\d+)/g)) {
+  if (/ kol=/.test(line)) for (const mm of line.matchAll(/(taban|omuz|dirsek|tutucu|itici)=(\d+)/g)) {
     const k = nameToKey[mm[1]];
+    if (ARM_KEYS.includes(k) && !armOn) { $('act-' + k).textContent = 'ESP32: kapalı'; continue; }
     $('act-' + k).textContent = 'ESP32: ' + mm[2] + '°';
-    $('rng-' + k).value = mm[2];
-    $('val-' + k).textContent = mm[2] + '°';
+    showJoint(k, mm[2]);
+    remember(k, mm[2]);
   }
   m = line.match(/^IR (istasyon|cep)=(\d) (\d+) mV/);
   if (m) { const el = $('ir-' + m[1]); el.textContent = `${m[2]} (${m[3]} mV)`; el.style.color = m[2] === '0' ? '#ffb74d' : '#81c784'; }
@@ -203,13 +291,14 @@ $('connect').onclick = async () => {
     port = await navigator.serial.requestPort();
     // DTR/RTS kapalı tutulursa bağlanırken ESP32 resetlenmez (kol açılışta sıçramaz)
     await port.open({ baudRate: 115200 });
-    try { await port.setSignals({ dataTerminalReady: false, requestToSend: false }); } catch (e) {}
+    // Sıra önemli: önce RTS, sonra DTR. İkisi birden bırakılınca kart yeniden başlıyordu.
+    try { await port.setSignals({ requestToSend: false }); await port.setSignals({ dataTerminalReady: false }); } catch (e) {}
     writer = port.writable.getWriter();
     keepReading = true;
     readLoop();
     setEnabled(true);
     log('Bağlandı.', '#81c784');
-    setTimeout(async () => { await send('durum'); await send('ir'); }, 300);
+    setTimeout(async () => { await send('durum'); await send('ir'); await send('poz'); }, 300);
   } catch (e) { log('Bağlanamadı: ' + e.message + ' (Arduino Seri Port Ekranı açıksa kapat)', '#ef5350'); }
 };
 
@@ -223,13 +312,11 @@ $('disconnect').onclick = async () => {
   log('Bağlantı kesildi.');
 };
 
-$('center').onclick = async () => {
-  for (const k in live) live[k].pending = null;
-  for (const j of JOINTS) { $('rng-' + j.key).value = 90; $('val-' + j.key).textContent = '90°'; }
-  await send('orta');   // yalnızca kolun dört eklemi
-  await send('i 90');
+$('armOn').onclick = () => {
+  if (armOn) { log('Kol zaten açık.'); return; }
+  const p = startPose;
+  if (confirm(`Kol şu duruşta başlayacak: taban ${p.t}, omuz ${p.o}, dirsek ${p.d}, tutucu ${p.k}.\nKolu elinle bu duruşa yakın tut. Başlasın mı?`)) send(`basla ${p.t} ${p.o} ${p.d} ${p.k}`);
 };
-$('armOn').onclick = () => send('basla');
 $('armOff').onclick = () => { if (confirm('Kol gevşeyip düşebilir. Elinle tutuyor musun?')) send('kapat'); };
 $('belt').oninput = () => { $('beltVal').textContent = $('belt').value; sendLive('bant', $('belt').value); };
 $('beltStop').onclick = () => {
@@ -238,10 +325,15 @@ $('beltStop').onclick = () => {
   send('bant 0');
 };
 $('state').onclick = () => send('durum');
+$('free').onclick = () => {
+  if (elbowFree) return send('serbest 0');
+  if (confirm('Koruma kalkar: dirsek 0-180 gider ve kola bağlıysa kendini zorlayabilir.\nBaşlık kola bağlı değil mi?')) send('serbest 1');
+};
 $('speed').oninput = () => $('speedVal').textContent = $('speed').value;
 $('speed').onchange = () => send('hiz ' + $('speed').value);
 $('send').onclick = () => { const v = $('raw').value.trim(); if (v) { send(v); $('raw').value = ''; } };
 $('raw').addEventListener('keydown', e => { if (e.key === 'Enter') $('send').click(); });
+for (const k of ARM_KEYS) showJoint(k, startPose[k]);
 setEnabled(false);
 </script>
 </body>

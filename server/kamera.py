@@ -4,7 +4,7 @@
   okuyucu  webcam'i okur; kamera yoksa ya da koparsa TEKRAR_S aralıkla yeniden dener.
   denetçi  modeli arka planda yükler ve yalnız denetim istenince çıkarım yapar, boşta uyur.
 
-Karar kuralı vision/decision.py içindedir. Model yoksa karar üretilmez.
+Karar kuralı vision/decision.py içindedir. Model yoksa vision/renk.py kuralı kullanılır (kaynak "renk").
 Kamerayı aynı anda tek program açabilir: capture.py çalışırken sunucu kapalı olmalıdır.
 """
 import importlib
@@ -24,7 +24,7 @@ os.environ.setdefault("YOLO_OFFLINE", "true")
 log = logging.getLogger("kamera")
 
 VISION = Path(__file__).resolve().parents[1] / "vision"
-_NAMES = ("config", "decision", "detect")
+_NAMES = ("config", "decision", "detect", "renk")
 
 
 def _load_vision():
@@ -40,7 +40,7 @@ def _load_vision():
         sys.modules.update(saved)
 
 
-C, decision, detect = _load_vision()
+C, decision, detect, renk = _load_vision()
 
 KARAR_SURESI_S = 4.0        # kart 5 sn bekler; bu süreyi aşan karar gönderilmez
 TEKRAR_S = 3.0              # kamera yeniden deneme aralığı
@@ -67,10 +67,11 @@ def _load_model(path):
 
 class Kamera:
     def __init__(self, karar_ver, indeks=None, kamera_ac=_open_camera, model_yukle=_load_model,
-                 model_yolu=None):
+                 model_yolu=None, renk_kurali=True):
         self._karar_ver = karar_ver
         self._index = C.CAMERA_INDEX if indeks is None else indeks
         self._open = kamera_ac
+        self._renk = renk_kurali
         self._load = model_yukle
         self._model_path = Path(model_yolu or C.MODEL_OUT)
         self._cond = threading.Condition()     # aşağıdaki alanları korur
@@ -226,7 +227,7 @@ class Kamera:
     def _inspect(self, job):
         urun_id, deadline, seq = job
         model = self._model
-        if model is None:
+        if model is None and not self._renk:
             log.info("Model yok, ürün %s için karar üretilmedi", urun_id)
             return
         stab = decision.Stabilizer()
@@ -242,8 +243,12 @@ class Kamera:
                 if not got or time.monotonic() >= deadline:
                     break
                 frame, seq = self._frame, self._seq
-            dets = detect.to_dets(model.predict(frame, conf=C.CONF_MIN, verbose=False)[0])
-            sonuc, guven = decision.frame_decision(dets)
+            if model is None:
+                dets, guven = [], 0.0
+                sonuc, oran, _ = renk.incele(frame)
+            else:
+                dets = detect.to_dets(model.predict(frame, conf=C.CONF_MIN, verbose=False)[0])
+                sonuc, guven = decision.frame_decision(dets)
             out = stab.push(sonuc, guven)
             with self._cond:
                 self._dets, self._sonuc, self._dets_t = dets, out and out["sonuc"], time.monotonic()
@@ -252,6 +257,9 @@ class Kamera:
             if time.monotonic() >= deadline:
                 break
             if out:
-                self._karar_ver({**out, "urun_id": urun_id, "kaynak": "yolo"})
+                if model is None:              # kuralın güven skoru yoktur, uydurulmaz
+                    log.info("Renk kuralı: ürün %s %s, beyaz payı %.3f", urun_id, out["sonuc"], oran)
+                    out["guven"] = None
+                self._karar_ver({**out, "urun_id": urun_id, "kaynak": "yolo" if model is not None else "renk"})
                 return
         log.warning("Ürün %s için %.0f sn içinde karar çıkmadı", urun_id, KARAR_SURESI_S)

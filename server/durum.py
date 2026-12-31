@@ -63,6 +63,7 @@ class Durum:
         self._kart_ani = {"hat": None, "oda": None}      # son mesajın anı
         self._kart_zamani = {"hat": None, "oda": None}   # aynı anın ISO metni
 
+        self._on_karar = None        # {"sonuc", "an", "kim"}: ürün gelmeden verilen panel kararı
         self._istasyon = None        # {"id", "an", "karar"}: istasyondaki ürün
         self._istasyon_dolu = False
         self._son_ok = vt.son_depolanmamis_ok()   # cebe doğru giden ürün
@@ -139,13 +140,24 @@ class Durum:
         with self._kilit:
             self._kart_goruldu(konu)
             yeni_urun = isleyici(veri)
-        if yeni_urun is not None:
+        if yeni_urun is not None and not self._on_karari_uygula():
             # Kilit dışında: kamera kendi iş parçacığından karar() çağırır.
             try:
                 self._denetim_iste(yeni_urun)
             except Exception:
                 log.exception("Denetim istenemedi")
         self.degisti()
+
+    def _on_karari_uygula(self):
+        with self._kilit:
+            on, self._on_karar = self._on_karar, None
+        if on is None or self._saat() - on["an"] >= A.ON_KARAR_SURESI_SN:
+            return False
+        try:
+            self.karar({"sonuc": on["sonuc"]}, on["kim"])
+        except KomutHatasi:
+            return False
+        return True
 
     def _kart_goruldu(self, konu):
         kart = "hat" if konu in A.HAT_KONULARI else "oda" if konu in A.ODA_KONULARI else None
@@ -355,7 +367,7 @@ class Durum:
     def karar(self, v, kim=None):
         """Kamera (kim=None) ya da panel kararı. Ürün başına ilk geçerli karar geçer."""
         sonuc, guven = _secenek(v.get("sonuc"), ("OK", "HATALI")), sayi(v.get("guven"), 0, 1)
-        kaynak = "panel" if kim else "yolo"
+        kaynak = "panel" if kim else _secenek(v.get("kaynak"), ("yolo", "renk")) or "yolo"
         if sonuc is None:
             raise KomutHatasi(400, "Sonuç OK ya da HATALI olmalı")
         with self._kilit:
@@ -363,7 +375,12 @@ class Durum:
             u = self._istasyon
             if (u is None or u["karar"] or self._saat() - u["an"] >= A.KARAR_SURESI_SN
                     or v.get("urun_id", u["id"]) != u["id"]):
-                raise KomutHatasi(409, "Karar bekleyen ürün yok")
+                if not (kim and v.get("siradaki") is True):
+                    raise KomutHatasi(409, "Karar bekleyen ürün yok")
+                self._hat_sart()
+                self._on_karar = {"sonuc": sonuc, "an": self._saat(), "kim": kim}
+                self.olay("bilgi", "denetim", f"Sıradaki ürün için karar: {sonuc} ({kim})")
+                return
             self._hat_sart()
             self._gonder(A.K_KARAR, {"sonuc": sonuc, "guven": guven, "urun_id": u["id"], "kaynak": kaynak})
             u["karar"] = True
@@ -382,6 +399,7 @@ class Durum:
         with self._kilit:
             self._mqtt_sart()
             if durum == "aktif":
+                self._on_karar = None
                 self._gonder(A.K_ALARM, {"durum": "aktif", "tip": "yangin", "kaynak": "panel"})
                 self._alarm_ac("yangin", "panel", kim=kim)
             else:

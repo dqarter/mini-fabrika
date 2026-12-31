@@ -9,11 +9,9 @@
 //   Servoların 5 V'u ATX PSU +5 V (kırmızı) hattından gelir, ESP32'den DEĞİL.
 //   PSU GND'si (siyah) ile ESP32 GND'si birbirine bağlı olmalı; USB takılıyken VIN boş kalır.
 //
-// Kalibre edilmiş mekanik sınırlar (2026-12-19):
-//   - dirsek: 55-105° (108°'de gövdeye çarpıp zorlanıyor)
-//   - tutucu: 10-90°  (SG92R üst sınır 90°)
-//   - Bağlı paralel-bağ kısıtı: dirsek = 105° iken omuz min 71°  =>  dirsek - omuz <= 34°
-//     Algoritma hem hedef seçiminde hem de her 20 ms ara adımda bu kısıtı zorunlu tutar.
+// Kolun sınırları (31 Aralık, dirsek servosu değiştikten sonra; başlık yeniden takılırsa geçersiz olur):
+//   - kullanıcının denediği duruşlar: cep 0/146/64, bekleme 0/116/64, hazne 40/156/84 (taban/omuz/dirsek)
+//   - dirsek + yukarı, - aşağı. omuz 146'yı geçince dirseğin en azı artar: tutucu zemine çarpmasın (tahmin).
 //
 // Komutlar (Seri Port Ekranı 115200 baud, satır sonu: "Newline"):
 //   t 100              taban 100 dereceye      o 80    omuz 80 dereceye
@@ -22,10 +20,10 @@
 //   bant 50            bant motoru %50 güçle ileri (-50 geri, 0 durur)
 //   ir                 iki IR sensörünün çıkışı (istasyon GPIO 34, cep GPIO 35)
 //   git 90 90 90 90    dört eklemi birden güvenli sırayla hedefe götür (t o d k)
-//   basla              kola sinyal ver, 90'larda başlat (açılışta kol KAPALI, hareket etmez)
+//   basla              kola sinyal ver, kayıtlı bekleme duruşunda başlat (açılışta kol KAPALI, hareket etmez)
 //   basla 90 100 80 90 kola sinyal ver, bu duruşta başlat (t o d k)
 //   kapat              kol servolarının sinyalini kes (kol gevşer, elle tut)
-//   orta               hepsi 90 dereceye       durum   şu anki açılar
+//   orta               bekleme duruşuna git       durum   şu anki açılar
 //   poz                kayıtlı duruşlar
 //   kaydet cep         şu anki duruşu kaydet: bekleme cepust cep hazneust hazne1..hazne4
 //   kaydet acik        şu anki tutucu açısını kaydet (acik / kapali)
@@ -57,17 +55,14 @@ struct Joint {
 
 Joint joints[] = {
   {"taban",  't', 17, 500, 2500,  0, 180, 90, 90, 0},
-  {"omuz",   'o', 18, 500, 2500,  0, 180, 90, 90, 0}, // bağlı kısıt: omuz >= dirsek - 34
-  {"dirsek", 'd', 19, 500, 2500, 55, 105, 90, 90, 0}, // 55-105: 108'de gövdeye çarpıp zorlanıyor
+  {"omuz",   'o', 18, 500, 2500, 114, 160, 116, 116, 0}, // denenen aralık
+  {"dirsek", 'd', 19, 500, 2500, 64,  94, 64, 64, 0}, // alt sınır omuza bağlı: minElbowFor
   {"tutucu", 'k', 23, 500, 2400, 10,  90, 90, 90, 0}, // SG92R max 90
   {"itici",  'i', 16, 500, 2400, 60, 120, 90, 90, 0}, // SG92R sarkaç; ölçüldü (31 Aralık): geri = 90, ileri (küp cepte) = 67
 };
 const int JOINT_COUNT = sizeof(joints) / sizeof(joints[0]);
 
-// Paralel bağ güvenlik zarfı: dirsek=105 iken omuz min 71 => (dirsek - omuz) <= 34°
-const int MAX_ELBOW_MINUS_SHOULDER = 34;
-
-float speedDegPerSec = 30;          // yavaş başla; MG996R yüksüz ~300 derece/sn yapabilir
+float speedDegPerSec = 40;          // yavaş başla; MG996R yüksüz ~300 derece/sn yapabilir
 const float ACCEL_DEG_PER_S2 = 90;  // kalkış ve duruş ivmesi: küçüldükçe hareket yumuşar
 const float ARRIVE_DEG = 0.02;      // hedefe bu kadar yaklaşınca varılmış sayılır
 const unsigned long STEP_MS = 20;   // 50 Hz: servonun kendi yenileme hızı
@@ -90,19 +85,44 @@ void writeAngle(const Joint& j, float deg) {
   ledcWrite(j.pin, (uint32_t)lroundf(us * (1 << PWM_BITS) / PWM_PERIOD_US));
 }
 
-int minSafeShoulderFor(int elbowDeg) {
-  return max(joints[J_OMUZ].lowDeg, elbowDeg - MAX_ELBOW_MINUS_SHOULDER);
-}
+// Omuz açısına göre dirseğin inebileceği en küçük açı
+const float REACH_SHOULDER = 146, REACH_ELBOW = 64;   // cep: denenen en alçak duruş
 
-int maxSafeElbowFor(int shoulderDeg) {
-  return min(joints[J_DIRSEK].highDeg, shoulderDeg + MAX_ELBOW_MINUS_SHOULDER);
+// Servo takarken deneme: dirsek 0-180, katlanma koruması yok. Yalnız bellekte, kart yeniden başlayınca kapanır.
+bool elbowFree = false;
+const int ELBOW_LOW = 64, ELBOW_HIGH = 94;
+
+float minElbowFor(float shoulder) {
+  if (elbowFree) return 0;
+  return REACH_ELBOW + max(0.0f, shoulder - REACH_SHOULDER);
 }
 
 void printState() {
   for (int i = 0; i < JOINT_COUNT; i++) {
     Serial.printf("%s=%d (%d-%d)  ", joints[i].name, (int)round(joints[i].current), joints[i].lowDeg, joints[i].highDeg);
   }
-  Serial.printf(" kol=%s  omuzMin=%d  hiz=%d\n", armActive ? "acik" : "KAPALI", minSafeShoulderFor((int)round(joints[J_DIRSEK].current)), (int)speedDegPerSec);
+  Serial.printf(" kol=%s  dirsekMin=%d  hiz=%d\n", armActive ? "acik" : "KAPALI", (int)ceilf(minElbowFor(joints[J_OMUZ].current)), (int)speedDegPerSec);
+}
+
+struct SmoothMove { bool active; float from[ARM_JOINTS]; float elapsed, duration; };
+SmoothMove smoothMove = {};
+
+void setElbowFree(bool on) {
+  Joint& d = joints[J_DIRSEK];
+  if (!on && elbowFree) {
+    elbowFree = false;
+    int low = max(ELBOW_LOW, (int)ceilf(minElbowFor(joints[J_OMUZ].current)));
+    if (armActive && (d.current < low || d.current > ELBOW_HIGH || d.target < low || d.target > ELBOW_HIGH)) {
+      elbowFree = true;   // sınır dışındayken koruma açılırsa kol birden sıçrar
+      Serial.printf("GUVENLIK: once dirsegi %d-%d arasina getir\n", low, ELBOW_HIGH);
+      return;
+    }
+  }
+  elbowFree = on;
+  d.lowDeg = on ? 0 : ELBOW_LOW;
+  d.highDeg = on ? 180 : ELBOW_HIGH;
+  if (!armActive) { d.current = constrain(d.current, (float)d.lowDeg, (float)d.highDeg); d.target = lroundf(d.current); }
+  Serial.printf("dirsek serbest=%d\n", elbowFree);
 }
 
 void setTarget(char key, int angle) {
@@ -115,27 +135,63 @@ void setTarget(char key, int angle) {
       Serial.printf("%s sinirda: %d yerine %d\n", joints[i].name, angle, limited);
     }
 
-    // Bağlı omuz-dirsek güvenlik zarfı kontrolü
+    // Katlanma koruması: omuz geri giderken dirsek gerekirse kendiliğinden açılır
     if (i == J_OMUZ) {
-      int minOmuz = minSafeShoulderFor(joints[J_DIRSEK].target);
-      if (limited < minOmuz) {
-        Serial.printf("GUVENLIK: dirsek=%d iken omuz min %d (%d reddedildi)\n",
-                      joints[J_DIRSEK].target, minOmuz, limited);
-        limited = minOmuz;
+      int need = (int)ceilf(minElbowFor(limited));
+      if (joints[J_DIRSEK].target < need) {
+        Serial.printf("GUVENLIK: omuz=%d icin dirsek %d -> %d\n", limited, joints[J_DIRSEK].target, need);
+        joints[J_DIRSEK].target = need;
       }
     } else if (i == J_DIRSEK) {
-      int maxDirsek = maxSafeElbowFor(joints[J_OMUZ].target);
-      if (limited > maxDirsek) {
-        Serial.printf("GUVENLIK: omuz=%d iken dirsek max %d (%d reddedildi)\n",
-                      joints[J_OMUZ].target, maxDirsek, limited);
-        limited = maxDirsek;
+      int need = (int)ceilf(minElbowFor(joints[J_OMUZ].target));
+      if (limited < need) {
+        Serial.printf("GUVENLIK: omuz=%d iken dirsek en az %d (%d reddedildi)\n", joints[J_OMUZ].target, need, limited);
+        limited = need;
       }
     }
 
+    if (i < ARM_JOINTS) smoothMove.active = false;   // elle komut: eklem kendi başına, kalan yol aynı hedefe
     joints[i].target = limited;
     return;
   }
   Serial.println("Bilinmeyen eklem (t, o, d, k, i)");
+}
+
+// Eşgüdümlü yumuşak hareket: dört eklem birlikte başlar, birlikte biter (en az sarsıntı eğrisi:
+// hız ve ivme başta ve sonda sıfır). Güvenli bölge dışbükey olduğundan iki güvenli duruş arasındaki yol da güvenlidir.
+const float PEAK_SPEED = 1.875f;           // eğrinin en yüksek hızı / ortalama hızı
+const float PEAK_ACCEL = 5.774f;
+const float GRIPPER_SPEED_FACTOR = 3;      // tutucu hafif: kolu bekletmesin
+
+void startSmoothMove() {
+  float duration = 0;
+  for (int i = 0; i < ARM_JOINTS; i++) {
+    float distance = fabsf(joints[i].target - joints[i].current);
+    float speed = i == J_TUTUCU ? speedDegPerSec * GRIPPER_SPEED_FACTOR : speedDegPerSec;
+    float accel = i == J_TUTUCU ? ACCEL_DEG_PER_S2 * GRIPPER_SPEED_FACTOR : ACCEL_DEG_PER_S2;
+    duration = max(duration, max(PEAK_SPEED * distance / speed, sqrtf(PEAK_ACCEL * distance / accel)));
+    smoothMove.from[i] = joints[i].current;
+  }
+  smoothMove.elapsed = 0;
+  smoothMove.duration = duration;
+  smoothMove.active = duration > 0;
+}
+
+void stepSmoothMove(float dt) {
+  smoothMove.elapsed += dt;
+  float x = min(smoothMove.elapsed / smoothMove.duration, 1.0f);
+  float eased = x * x * x * (10 + x * (6 * x - 15));
+  bool done = x >= 1;
+  for (int i = 0; i < ARM_JOINTS; i++) {
+    Joint& j = joints[i];
+    if (smoothMove.from[i] == j.target) continue;
+    float next = done ? j.target : smoothMove.from[i] + (j.target - smoothMove.from[i]) * eased;
+    j.velocity = done ? 0 : (next - j.current) / dt;   // yarıda elle komut gelirse hız sürekliliği korunur
+    j.current = next;
+    writeAngle(j, next);
+    if (done) Serial.printf("%s %d dereceye geldi\n", j.name, j.target);
+  }
+  if (done) smoothMove.active = false;
 }
 
 // Dört eklemi tek komutta güvenli hedefe ayarlar: git <t> <o> <d> <k>
@@ -145,16 +201,17 @@ void setPose(int tDeg, int oDeg, int dDeg, int kDeg) {
   dDeg = constrain(dDeg, joints[J_DIRSEK].lowDeg, joints[J_DIRSEK].highDeg);
   kDeg = constrain(kDeg, joints[J_TUTUCU].lowDeg, joints[J_TUTUCU].highDeg);
 
-  if (dDeg - oDeg > MAX_ELBOW_MINUS_SHOULDER) {
-    int safeOmuz = minSafeShoulderFor(dDeg);
-    Serial.printf("GUVENLIK (git): dirsek=%d icin omuz %d -> %d yukseltildi\n", dDeg, oDeg, safeOmuz);
-    oDeg = safeOmuz;
+  int need = (int)ceilf(minElbowFor(oDeg));
+  if (dDeg < need) {
+    Serial.printf("GUVENLIK (git): omuz=%d icin dirsek %d -> %d\n", oDeg, dDeg, need);
+    dDeg = need;
   }
 
   joints[J_TABAN].target  = tDeg;
   joints[J_OMUZ].target   = oDeg;
   joints[J_DIRSEK].target = dDeg;
   joints[J_TUTUCU].target = kDeg;
+  startSmoothMove();
   Serial.printf("Hedef: t=%d o=%d d=%d k=%d\n", tDeg, oDeg, dDeg, kDeg);
 }
 
@@ -174,8 +231,8 @@ void startArm(int tDeg, int oDeg, int dDeg, int kDeg) {
       return;
     }
   }
-  if (dDeg - oDeg > MAX_ELBOW_MINUS_SHOULDER) {
-    Serial.println("GUVENLIK: dirsek - omuz > 34, kol acilmadi");
+  if (dDeg < minElbowFor(oDeg)) {
+    Serial.println("GUVENLIK: dirsek bu omuzda katlanir, kol acilmadi");
     return;
   }
   for (int i = 0; i < ARM_JOINTS; i++) {
@@ -193,6 +250,7 @@ void startArm(int tDeg, int oDeg, int dDeg, int kDeg) {
 
 void stopArm() {
   armActive = false;
+  smoothMove.active = false;
   for (int i = 0; i < ARM_JOINTS; i++) {
     joints[i].target = (int)lroundf(joints[i].current);
     joints[i].current = joints[i].target;
@@ -262,20 +320,22 @@ void stepBelt(float dt) {
 
 // ---- Kayıtlı duruşlar (kartın kalıcı belleğinde) ----
 struct Pose { const char* name; int t, o, d; bool saved; };
-Pose poses[] = {{"bekleme"}, {"cepust"}, {"cep"}, {"hazneust"}, {"hazne1"}, {"hazne2"}, {"hazne3"}, {"hazne4"}};
+// Buradaki açılar başlangıç değeridir; panelden kaydedilen duruş bunların yerine geçer.
+// cepust ve hazneust hesapla seçildi, makette denenecek.
+Pose poses[] = {{"bekleme", 0, 116, 64, true}, {"cepust", 0, 126, 80, true}, {"cep", 0, 146, 64, true}, {"hazneust", 40, 140, 92, true},
+                {"hazne1", 40, 156, 84, true}, {"hazne2"}, {"hazne3"}, {"hazne4"}};
 enum PoseIdx { P_HOME, P_ABOVE_POCKET, P_POCKET, P_ABOVE_BIN, P_BIN1 };
 const int BIN_SLOTS = 4;
-int gripOpen = -1, gripClosed = -1;      // -1: kayıtlı değil
+int gripOpen = 80, gripClosed = 10;      // ölçüldü (31 Aralık); -1: kayıtlı değil
 
 void loadStore() {
   store.begin("hat", false);
   for (Pose& p : poses) {
     int v[3];
-    p.saved = store.getBytes(p.name, v, sizeof(v)) == sizeof(v);
-    if (p.saved) { p.t = v[0]; p.o = v[1]; p.d = v[2]; }
+    if (store.getBytes(p.name, v, sizeof(v)) == sizeof(v)) { p.saved = true; p.t = v[0]; p.o = v[1]; p.d = v[2]; }
   }
-  gripOpen = store.getInt("acik", -1);
-  gripClosed = store.getInt("kapali", -1);
+  gripOpen = store.getInt("acik", gripOpen);
+  gripClosed = store.getInt("kapali", gripClosed);
   beltSpeed = store.getInt("hiz", beltSpeed);
   beltDirection = store.getInt("yon", beltDirection);
   centerMs = store.getInt("ortalama", centerMs);
@@ -304,6 +364,24 @@ void savePose(const String& name) {
   }
   Serial.printf("Kaydedildi: %s\n", name.c_str());
   printPoses();
+}
+
+// pozyaz <ad> <taban> <omuz> <dirsek>: kolu oynatmadan kayıtlı duruşu değiştirir (Wi-Fi'dan da gelir)
+void writePose(const char* args) {
+  char name[12];
+  int v[3];
+  if (sscanf(args, "%11s %d %d %d", name, &v[0], &v[1], &v[2]) != 4) { Serial.println("Kullanim: pozyaz <ad> <taban> <omuz> <dirsek>"); return; }
+  bool safe = v[0] >= joints[J_TABAN].lowDeg && v[0] <= joints[J_TABAN].highDeg && v[1] >= joints[J_OMUZ].lowDeg && v[1] <= joints[J_OMUZ].highDeg &&
+              v[2] >= ELBOW_LOW && v[2] <= ELBOW_HIGH && v[2] >= REACH_ELBOW + max(0.0f, v[1] - REACH_SHOULDER);
+  if (!safe) { Serial.println("GUVENLIK: poz sinir disinda, kaydedilmedi"); return; }
+  for (Pose& p : poses) {
+    if (strcmp(name, p.name) != 0) continue;
+    p.t = v[0]; p.o = v[1]; p.d = v[2];
+    p.saved = store.putBytes(p.name, v, sizeof(v)) == sizeof(v);
+    printPoses();
+    return;
+  }
+  Serial.println("Bilinmeyen poz");
 }
 
 const char* missingPose() {
@@ -344,7 +422,8 @@ void publishArm(const char* state, const char* reason = nullptr, int slot = 0) {
 
 // ---- Kol görevi: cepten al, hazneye bırak ----
 const int PICK_RETRIES = 2;
-const unsigned long ARM_SETTLE_MS = 300;    // duruşa varınca sallantı dinsin
+const unsigned long ARM_SETTLE_MS = 250;    // cepte ve haznede sallantı dinsin
+const unsigned long PASS_SETTLE_MS = 40;    // ara duruşta neredeyse beklemez
 const unsigned long GRIP_MS = 500;
 int binSlot = 0;                            // sıradaki göz (0-3)
 int pickRetry = 0;
@@ -407,7 +486,7 @@ void startArmDefault() {
   if (alarmActive) { Serial.println("ALARM: kol acilmadi"); return; }
   const Pose& h = poses[P_HOME];
   if (h.saved) startArm(h.t, h.o, h.d, gripOpen >= 0 ? gripOpen : 90);
-  else startArm(90, 90, 90, 90);
+  else { armFault("once bekleme durusunu kaydet"); return; }   // kayıtsız kol asla kendiliğinden bir yere gitmez
   if (armActive) publishArm("hazir");
 }
 
@@ -416,7 +495,8 @@ void stepArmTask(unsigned long now) {
   if (armMoving()) { arrivedAt = 0; return; }
   if (arrivedAt == 0) { arrivedAt = now; return; }
   bool gripStep = armStep == STEP_GRIP || armStep == STEP_RELEASE;
-  if (now - arrivedAt < (gripStep ? GRIP_MS : ARM_SETTLE_MS)) return;
+  bool passing = armStep == STEP_ABOVE_BIN || armStep == STEP_LEAVE_BIN || armStep == STEP_HOME;
+  if (now - arrivedAt < (gripStep ? GRIP_MS : passing ? PASS_SETTLE_MS : ARM_SETTLE_MS)) return;
   switch (armStep) {
     case STEP_LIFT:
       if (!pocketFull) { publishArm("urun_tutuldu", nullptr, binSlot + 1); goStep(STEP_ABOVE_BIN); }
@@ -551,6 +631,8 @@ String jsonText(const String& json, const char* key) {
   return json.substring(i, end);
 }
 
+void handleCommand(String text);
+
 void handleMessage(const String& topic, const String& json) {
   if (topic == "fabrika/konveyor/komut") {
     String speed = jsonText(json, "hiz"), cmd = jsonText(json, "komut");
@@ -565,8 +647,10 @@ void handleMessage(const String& topic, const String& json) {
   } else if (topic == "fabrika/konveyor/karar") {
     decide(jsonText(json, "sonuc") == "OK");
   } else if (topic == "fabrika/depo/komut") {
-    String cmd = jsonText(json, "komut"), target = jsonText(json, "hedef");
-    if (cmd == "basla") startArmDefault();
+    String cmd = jsonText(json, "komut"), target = jsonText(json, "hedef"), setting = jsonText(json, "ayar");
+    // Kablosuz ince ayar: kalibrasyon komutları (git, d 72, kaydet cep...). Sınırlar aynen geçerli; koruma buradan kapatılamaz.
+    if (setting.length() && !setting.startsWith("serbest") && !setting.startsWith("fabrika/")) handleCommand(setting);
+    else if (cmd == "basla") startArmDefault();
     else if (cmd == "kapat") { stopArm(); publishArm("kapali"); }
     else if (target == "hazne") startPick();
     else if (target == "bekleme") goHome();
@@ -609,7 +693,10 @@ void handleCommand(String text) {
   if (text == "kimlik") { publishAll(); return; }
   if (text == "poz") { printPoses(); return; }
   if (text.startsWith("kaydet ")) { savePose(text.substring(7)); return; }
+  if (text.startsWith("pozyaz ")) { writePose(text.c_str() + 7); return; }
   if (text.startsWith("ayar ")) { setOption(text.substring(5)); return; }
+  if (text == "serbest 1" || text == "serbest 0") { setElbowFree(text.endsWith("1")); return; }
+  if (text == "al" && elbowFree) { Serial.println("GUVENLIK: once dirsek serbest modunu kapat"); return; }
   if (text == "al") { startPick(); return; }
   if (text == "bekle") { goHome(); return; }
   if (text == "basla") {
@@ -626,7 +713,7 @@ void handleCommand(String text) {
     stopArm();
     publishArm("kapali");
   } else if (text == "orta") {
-    if (armReady() && armStep == STEP_NONE) setPose(90, 90, 90, 90);
+    goHome();
   } else if (text == "durum") {
     printState();
   } else if (text.startsWith("bant ")) {
@@ -652,8 +739,11 @@ void handleCommand(String text) {
 }
 
 // Her 20 ms'de her eklemi hedefe yaklaştırır: ivmeyle hızlanır, durma mesafesine girince yavaşlar.
-// Ara adımda (dirsek - omuz > 34) oluşacaksa çarpışmaya giden eklemi bekletir, diğerinin yolu açmasını sağlar.
+// Kol katlanacaksa ona götüren eklem bekler, diğeri yolu açar.
 void stepJoints(float dt) {
+  if (alarmActive) smoothMove.active = false;   // alarm kalkınca kalan yol yumuşak kalkışla tamamlanır
+  if (smoothMove.active) stepSmoothMove(dt);
+  bool smoothing = smoothMove.active;
   float nextPos[JOINT_COUNT];
   bool moving[JOINT_COUNT];
   for (int i = 0; i < JOINT_COUNT; i++) {
@@ -662,7 +752,8 @@ void stepJoints(float dt) {
     moving[i] = fabsf(diff) > 0 || j.velocity != 0;
     nextPos[i] = j.current;
     if (!moving[i]) continue;
-    if (alarmActive && i < ARM_JOINTS) { j.velocity = 0; continue; }   // alarmda kol olduğu yerde bekler
+    if (smoothing && i < ARM_JOINTS) { moving[i] = false; continue; }
+    if (alarmActive && i < ARM_JOINTS) { j.velocity = 0; moving[i] = false; continue; }   // alarmda kol olduğu yerde bekler
     float limit = i == J_ITICI ? PUSHER_SPEED : speedDegPerSec;
     float wanted = min(limit, sqrtf(2 * ACCEL_DEG_PER_S2 * fabsf(diff)));
     if (diff < 0) wanted = -wanted;
@@ -674,16 +765,14 @@ void stepJoints(float dt) {
     nextPos[i] = constrain(nextPos[i], (float)j.lowDeg, (float)j.highDeg);
   }
 
-  // Ara adım çarpışma koruması (omuz & dirsek)
-  if (nextPos[J_DIRSEK] - nextPos[J_OMUZ] > MAX_ELBOW_MINUS_SHOULDER) {
-    // Dirsek yükseliyorsa onu beklet; yetmezse alçalan omzu beklet
-    if (nextPos[J_DIRSEK] > joints[J_DIRSEK].current) {
-      nextPos[J_DIRSEK] = max(joints[J_DIRSEK].current, nextPos[J_OMUZ] + (float)MAX_ELBOW_MINUS_SHOULDER);
+  // Ara adım katlanma koruması: önce kapanan dirsek, yetmezse geri giden omuz bekler
+  if (nextPos[J_DIRSEK] < minElbowFor(nextPos[J_OMUZ])) {
+    if (nextPos[J_DIRSEK] < joints[J_DIRSEK].current) {
+      nextPos[J_DIRSEK] = min(joints[J_DIRSEK].current, minElbowFor(nextPos[J_OMUZ]));
       joints[J_DIRSEK].velocity = 0;
     }
-    if (nextPos[J_DIRSEK] - nextPos[J_OMUZ] > MAX_ELBOW_MINUS_SHOULDER &&
-        nextPos[J_OMUZ] < joints[J_OMUZ].current) {
-      nextPos[J_OMUZ] = min(joints[J_OMUZ].current, nextPos[J_DIRSEK] - (float)MAX_ELBOW_MINUS_SHOULDER);
+    if (nextPos[J_DIRSEK] < minElbowFor(nextPos[J_OMUZ]) && nextPos[J_OMUZ] < joints[J_OMUZ].current) {
+      nextPos[J_OMUZ] = joints[J_OMUZ].current;
       joints[J_OMUZ].velocity = 0;
     }
   }

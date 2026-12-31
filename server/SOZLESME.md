@@ -38,7 +38,7 @@ static const WifiNet WIFI_NETS[] = {{"...", "...", ""}};
 |---|---|
 | konveyor/durum | `{"durum","bant":"calisiyor"\|"durdu","hiz":0-100,"ir":bool}`. durum: `calisiyor`, `durdu`, `ir_algiladi`, `istasyonda_durdu`, `cep_dolu_bekliyor`, `itici_ileri`, `itici_hazir`, `karar_zaman_asimi`, `alarm_durdu`. `hiz` motor gücü yüzdesidir |
 | konveyor/komut | `{"komut":"baslat"\|"durdur"\|"sifirla"}` ve/veya `{"hiz":0-100}` |
-| konveyor/karar | `{"sonuc":"OK"\|"HATALI","guven":0-1 veya null,"urun_id":int,"kaynak":"yolo"\|"panel"}` |
+| konveyor/karar | `{"sonuc":"OK"\|"HATALI","guven":0-1 veya null,"urun_id":int,"kaynak":"yolo"\|"panel"\|"renk"}` |
 | tampon/durum | `{"durum":"bos"\|"dolu","cepIr":bool}` (IR pini 0 = küp var; `cepIr` true = küp var) |
 | depo/komut | `{"kol":"A","hedef":"hazne"\|"bekleme"}` ya da `{"kol":"A","komut":"basla"\|"kapat"}` |
 | depo/durum | `{"kol":"A","durum":"kapali"\|"hazir"\|"mesgul"\|"urun_tutuldu"\|"tamam"\|"tekrar_deniyor"\|"ariza"\|"alarm_durdu","neden"?,"hedefSlot"?}` |
